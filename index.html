@@ -1,0 +1,1905 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Интерактивная карта генетических расстояний по координатам Eurogenes Global25">
+<title>Карта расстояний G25</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: одно окно приложения. Слева база и свои образцы, в центре карта (единственное цветное место), справа выбранная группа и точность карты.
+   Направление: точный, спокойный, немного научный инструмент — как рисунок из статьи по популяционной генетике. */
+:root{
+  --bg:#fafafa; --surface:#ffffff; --surface-2:#f4f4f5; --seg-on:#ffffff;
+  --ink:#171717; --ink-2:#525252; --muted:#737373;
+  --line:rgba(23,23,23,.08); --line-strong:rgba(23,23,23,.14); --grid:rgba(23,23,23,.05);
+  --focus:#2a78d6; --is-dark:0;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948; --s9:var(--ink); --s10:var(--muted);
+  --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-label:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141415; --surface:#19191b; --surface-2:#232325; --seg-on:#2e2e31;
+    --ink:#ededed; --ink-2:#a1a1a6; --muted:#85858b;
+    --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14); --grid:rgba(237,237,237,.05);
+    --focus:#3987e5; --is-dark:1;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141415; --surface:#19191b; --surface-2:#232325; --seg-on:#2e2e31;
+  --ink:#ededed; --ink-2:#a1a1a6; --muted:#85858b;
+  --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14); --grid:rgba(237,237,237,.05);
+  --focus:#3987e5; --is-dark:1;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px var(--f-body);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:20px 48px}
+button,input,select,textarea{font-family:inherit}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+a{color:var(--ink-2);text-underline-offset:2px;text-decoration-color:var(--line-strong)}
+a:hover{color:var(--ink)}
+
+/* шапка */
+.top{max-width:1600px;margin:0 auto 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mark{flex:none;color:var(--ink)}
+h1{font:500 20px/28px var(--f-body);margin:0}
+.sub{margin:0;color:var(--muted);font-size:13px;line-height:20px}
+.stats{font:400 12px/16px var(--f-mono);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.banner{max-width:1600px;margin:0 auto 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
+  padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-2);font-size:13px}
+.banner b{color:var(--ink);font-weight:500}
+
+/* окно приложения */
+.layout{max-width:1600px;margin:0 auto;display:grid;align-items:stretch;
+  grid-template-columns:288px minmax(0,1fr) 336px;grid-template-areas:"left main right";
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.col-left{grid-area:left;min-width:0;border-right:1px solid var(--line)}
+.col-main{grid-area:main;min-width:0}
+.col-right{grid-area:right;min-width:0;border-left:1px solid var(--line)}
+.sec{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sec + .sec{border-top:1px solid var(--line)}
+h2{font:500 14px/20px var(--f-body);margin:0}
+h3{font:500 18px/24px var(--f-body);margin:0;overflow-wrap:anywhere}
+.head-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hint{margin:0;color:var(--muted);font-size:12px;line-height:16px}
+code{font:12px/16px var(--f-mono);background:var(--surface-2);border-radius:4px;padding:0 4px;overflow-wrap:anywhere}
+
+/* поля и кнопки */
+textarea,input[type=text],input[type=search],select{font-size:13px;line-height:20px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:8px;padding:5px 10px;width:100%;min-width:0;min-height:32px;
+  transition:border-color 150ms var(--ease)}
+textarea:hover,input[type=text]:hover,input[type=search]:hover,select:hover{border-color:var(--muted)}
+textarea{font:12px/16px var(--f-mono);height:128px;padding:8px 10px;resize:vertical;white-space:pre;overflow:auto}
+select{width:auto;max-width:100%}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;line-height:16px;color:var(--muted)}
+.field select{width:100%}
+button,.btn{font:500 13px/20px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:8px;padding:5px 12px;min-height:32px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;
+  transition:background-color 150ms var(--ease),color 150ms var(--ease),border-color 150ms var(--ease),transform 120ms var(--ease)}
+button:hover,.btn:hover{background:var(--surface-2)}
+button:active,.btn:active{transform:scale(.98)}
+button.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+button.primary:hover{background:var(--ink-2);border-color:var(--ink-2)}
+button.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+button.ghost:hover{background:var(--surface-2);color:var(--ink)}
+button.icon{padding:0;width:32px}
+button:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.small{gap:4px}
+.row.small button{min-height:28px;padding:3px 10px;font-size:12px}
+.row.small button.icon{width:28px;padding:0}
+.status{font-size:12px;line-height:16px;color:var(--ink-2)}
+.status details{margin-top:4px}
+.status summary{cursor:pointer}
+.status ul{margin:8px 0 0;padding-left:16px;color:var(--muted);font:12px/16px var(--f-mono);max-height:140px;overflow:auto}
+.drop{outline:2px dashed var(--focus);outline-offset:-8px}
+
+/* списки */
+.glist{list-style:none;margin:0;padding:4px;max-height:min(46vh,520px);overflow:auto;border:1px solid var(--line);border-radius:10px}
+.glist li{display:grid;grid-template-columns:16px 14px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:32px;padding:6px 8px;border-radius:6px;cursor:pointer;
+  transition:background-color 120ms var(--ease)}
+.glist li + li{margin-top:2px}
+.glist li:hover,.glist li[aria-selected="true"]{background:var(--surface-2)}
+.glist li[aria-selected="true"] .gname{font-weight:500}
+.glist li.off .gname{color:var(--muted)}
+.glist li.none{display:block;color:var(--muted);cursor:default}
+.glist li.none:hover{background:none}
+.glist input{margin:0;width:14px;height:14px;accent-color:var(--ink)}
+.gname{all:unset;cursor:pointer;font-size:13px;line-height:20px;color:var(--ink);overflow-wrap:anywhere}
+.gname:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.tag{font:400 12px/16px var(--f-mono);color:var(--muted);margin-left:8px;white-space:nowrap}
+.glist .n{font:12px/16px var(--f-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+.blist{max-height:min(40vh,400px)}
+.blist li{grid-template-columns:16px minmax(0,1fr) auto}
+.blist label{display:contents;cursor:pointer}
+.filters{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.filters select{width:100%}
+.sw{display:block;flex:none}
+
+/* карта */
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-radius:0;background:none;color:var(--muted);padding:12px 8px;min-height:44px;margin-bottom:-1px;border-bottom:2px solid transparent;font-size:14px}
+.tabs button:hover{background:none;color:var(--ink)}
+.tabs button:active{transform:none}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--surface-2);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;min-height:28px;padding:3px 10px;border-radius:6px;color:var(--ink-2);font-size:13px}
+.seg button:hover{background:transparent;color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.seg.full{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.full button{padding:3px 4px}
+.axis-pick{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.axis-pick select{min-height:28px;padding:3px 8px}
+.checks{display:flex;flex-wrap:wrap;gap:4px 16px}
+.checks label{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer;user-select:none}
+.checks input{accent-color:var(--ink);margin:0}
+.tool-gap{flex:1 1 0}
+.mapwrap{position:relative;height:clamp(400px, calc(100vh - 260px), 920px);background:var(--surface);overflow:hidden}
+#map{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
+#map.grabbing{cursor:grabbing}
+.mapctl{position:absolute;right:12px;top:12px;z-index:2;display:flex;flex-direction:column;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.mapctl button{width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:0;background:transparent;color:var(--ink-2)}
+.mapctl button + button{border-top:1px solid var(--line)}
+.mapctl button:hover{background:var(--surface-2);color:var(--ink)}
+.busy{position:absolute;left:12px;top:12px;z-index:2;font:12px/16px var(--f-mono);background:var(--surface);color:var(--ink-2);
+  border:1px solid var(--line-strong);padding:6px 10px;border-radius:8px}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+  width:max-content;max-width:calc(100% - 112px);background:var(--ink);color:var(--surface);font-size:13px;line-height:20px;
+  padding:6px 6px 6px 12px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.toast button{min-height:28px;padding:3px 10px;font-size:12px;background:transparent;color:var(--surface);border-color:currentColor}
+.toast button:hover{background:transparent;opacity:.8}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted);z-index:1;pointer-events:none}
+.empty b{display:block;font:500 16px/24px var(--f-body);color:var(--ink);margin-bottom:4px}
+.tip{position:absolute;z-index:4;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;line-height:18px;padding:8px 12px;border-radius:8px;max-width:300px;
+  box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.tip b{font-weight:500}
+.mapfoot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px;padding:12px 16px;border-top:1px solid var(--line);font-size:12px;line-height:16px;color:var(--muted)}
+.mapfoot p{margin:0;flex:1 1 320px;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:8px;font:500 12px/16px var(--f-body);color:var(--ink);white-space:nowrap}
+.chip svg{flex:none}
+.mxwrap{overflow:auto;max-height:calc(100vh - 220px);min-height:320px;position:relative}
+#mx{display:block}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-top:1px solid var(--line);font-size:12px;line-height:16px;color:var(--ink-2)}
+.ramp{width:160px;height:8px;border-radius:2px}
+.region-legend{gap:4px;padding:8px 12px}
+.rchip{display:inline-flex;align-items:center;gap:8px;min-height:28px;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:var(--ink-2);
+  font:400 12px/16px var(--f-body);white-space:nowrap}
+.rchip:hover{background:var(--surface-2);color:var(--ink)}
+.rchip .n{font:12px/16px var(--f-mono);color:var(--muted)}
+.rchip[aria-pressed="false"]{color:var(--muted);text-decoration:line-through}
+.rchip[aria-pressed="false"] .sw{opacity:.3}
+.treewrap{overflow:auto;max-height:calc(100vh - 220px);min-height:320px}
+.treewrap svg text{font-family:var(--f-label);font-size:13px;fill:var(--ink)}
+.treewrap svg .leaf{cursor:pointer}
+.treewrap svg .leaf:hover text{text-decoration:underline}
+.treewrap svg .axis text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+.empty-note{margin:0;padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* выбранная группа */
+.selhead{display:flex;align-items:flex-start;gap:12px}
+.selhead .sw{margin-top:5px}
+.selhead h3{flex:1 1 auto;min-width:0}
+.selhead button{margin:-4px -8px 0 0}
+.meta{margin:0;color:var(--ink-2);font-size:13px;line-height:20px}
+.note{margin:0;padding:8px 12px;border-radius:8px;background:var(--surface-2);color:var(--ink-2);font-size:12px;line-height:16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.rename{display:flex;flex-direction:column;gap:4px}
+.rename label{font-size:12px;line-height:16px;color:var(--muted)}
+.rename .row{flex-wrap:nowrap}
+.rename input{flex:1 1 auto}
+.near{list-style:none;margin:0;padding:0;counter-reset:n}
+.near li{display:grid;grid-template-columns:20px 14px minmax(0,1fr) 56px 56px;gap:8px;align-items:center;min-height:28px;padding:4px 0;
+  border-bottom:1px solid var(--line);font-size:13px;line-height:20px;counter-increment:n;cursor:pointer}
+.near li::before{content:counter(n);font:11px/16px var(--f-mono);color:var(--muted);text-align:right}
+.near li:hover .nm{text-decoration:underline;text-decoration-color:var(--line-strong)}
+.near .nm{overflow-wrap:anywhere}
+.near .bar{height:4px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.near .bar i{display:block;height:100%;background:var(--muted);border-radius:2px}
+.near .d{font:12px/16px var(--f-mono);text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.near.samples li{grid-template-columns:20px minmax(0,1fr) 56px}
+.near.samples .nm small{display:block;color:var(--muted);font-size:12px;line-height:16px}
+details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
+.mlist{list-style:none;margin:8px 0 0;padding:4px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.mlist li{display:grid;grid-template-columns:16px minmax(0,1fr) auto 56px;gap:8px;align-items:center;min-height:28px;padding:4px 8px;border-radius:6px;font-size:12px;line-height:16px}
+.mlist label{overflow-wrap:anywhere;cursor:pointer}
+.mlist input{margin:0;accent-color:var(--ink)}
+.mlist .d{font:12px/16px var(--f-mono);text-align:right}
+.mlist li.out label{color:var(--muted);text-decoration:line-through}
+.flag{font:400 11px/16px var(--f-body);color:var(--ink-2);background:var(--surface-2);border-radius:4px;padding:0 6px;white-space:nowrap}
+.fit-table{width:100%;border-collapse:collapse;font-size:13px;line-height:20px}
+.fit-table th{font-weight:400;color:var(--muted);text-align:left;font-size:12px;line-height:16px;padding:4px 0;border-bottom:1px solid var(--line)}
+.fit-table td{padding:6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.fit-table td.num,.fit-table th.num{text-align:right;font-family:var(--f-mono);font-size:12px;font-variant-numeric:tabular-nums;padding-left:8px}
+.fit-table tr.cur td:first-child{font-weight:500}
+.status-ico{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#shep{display:block;width:100%;height:200px}
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.35);display:grid;place-items:center;padding:16px}
+.ovl-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(620px,100%);display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.ovl-card textarea{height:240px}
+
+@media (max-width:1260px){
+  .layout{grid-template-columns:288px minmax(0,1fr);grid-template-areas:"left main" "left right"}
+  .col-right{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:820px){
+  .layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "right" "left"}
+  .col-left{border-right:0;border-top:1px solid var(--line)}
+  .mapwrap{height:clamp(340px,70vh,560px)}
+  .top{align-items:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="brand">
+    <svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8v8M21 8v8M3 12h18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8.5" cy="12" r="2" fill="currentColor"/><circle cx="15.5" cy="12" r="2" fill="currentColor"/></svg>
+    <div>
+      <h1>Карта расстояний G25</h1>
+      <p class="sub">Расстояния между популяциями Global25 во всех 25 измерениях</p>
+    </div>
+  </div>
+  <div class="stats" id="stats">—</div>
+</header>
+
+<div class="banner" id="startBanner" hidden>
+  <span id="bannerText"></span>
+  <button type="button" class="ghost" id="bannerOk">Скрыть</button>
+</div>
+
+<main class="layout">
+  <aside class="col-left" aria-label="Данные и группы">
+    <section class="sec" id="baseSec">
+      <div class="head-row"><h2>База Global25</h2><span class="muted mono" id="baseCount"></span></div>
+      <p class="hint mono" id="baseStatus">Загружаю базу…</p>
+      <div class="seg full" id="baseMode" role="group" aria-label="Как добавлять популяции">
+        <button type="button" data-bm="ind" title="Каждый образец отдельно">Образцы</button>
+        <button type="button" data-bm="avg" title="Одна точка на популяцию">Популяции</button>
+        <button type="button" data-bm="eth" title="Одна точка на народ: все популяции народа сливаются в одно среднее">Народы</button>
+      </div>
+      <p class="hint" id="baseModeHint"></p>
+      <div class="filters">
+        <select id="baseRegion" aria-label="Регион"><option value="">Все регионы</option></select>
+        <input type="search" id="baseSearch" placeholder="Поиск" aria-label="Поиск по названию" autocomplete="off">
+      </div>
+      <div class="row small">
+        <button type="button" id="baseAddAll">Добавить найденные</button>
+        <button type="button" id="baseRemoveAll">Убрать найденные</button>
+      </div>
+      <ul class="glist blist" id="baseList" aria-label="Популяции базы"></ul>
+      <div class="row small">
+        <button type="button" id="baseStarter">Стартовый набор</button>
+        <button type="button" class="ghost" id="baseClear">Очистить</button>
+      </div>
+      <p class="hint"><a href="https://eurogenes.blogspot.com/2019/07/getting-most-out-of-global25_12.html" target="_blank" rel="noopener">Eurogenes Global25</a> · modern scaled · 26.11.2026<br>Регион определён по названию народа</p>
+    </section>
+    <section class="sec" id="dataSec">
+      <h2>Свои образцы</h2>
+      <textarea id="input" spellcheck="false" autocomplete="off" aria-label="Свои координаты G25" placeholder="Me:Sample1,0.1243,0.1311,0.0532,..."></textarea>
+      <div class="row">
+        <button type="button" class="primary" id="btnBuild">Построить</button>
+        <label class="btn" for="file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Файл</label>
+        <input type="file" id="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden>
+        <button type="button" class="ghost" id="btnClear">Очистить</button>
+      </div>
+      <p class="hint">Формат Vahaduo: <code>Популяция:Образец,PC1,…,PC25</code>. Файл можно перетащить сюда.</p>
+      <div class="status" id="parseStatus"></div>
+    </section>
+    <section class="sec">
+      <div class="head-row"><h2>Группы на карте</h2><span class="muted mono" id="groupCount"></span></div>
+      <label class="field" for="groupMode">Пулы
+        <select id="groupMode">
+          <option value="full">По полному названию (до «:»)</option>
+          <option value="p2">По первым двум словам: Russian_Kursk_o → Russian_Kursk</option>
+          <option value="p1">По первому слову: Russian_Kursk → Russian</option>
+          <option value="sample">Каждый образец отдельно</option>
+        </select>
+      </label>
+      <input type="search" id="groupSearch" placeholder="Поиск" aria-label="Поиск группы">
+      <div class="row small">
+        <button type="button" id="showAll">Показать все</button>
+        <button type="button" id="hideAll">Скрыть все</button>
+        <button type="button" class="ghost" id="resetRenames">Сбросить объединения</button>
+      </div>
+      <ul class="glist" id="groupList" aria-label="Список групп"></ul>
+      <p class="hint">Чтобы объединить группы, выберите одну и дайте ей имя другой</p>
+    </section>
+  </aside>
+
+  <section class="col-main" aria-label="Визуализация">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-map" data-tab="map" aria-selected="true">Карта</button>
+      <button type="button" role="tab" id="tab-matrix" data-tab="matrix" aria-selected="false">Матрица расстояний</button>
+      <button type="button" role="tab" id="tab-tree" data-tab="tree" aria-selected="false">Дерево</button>
+    </div>
+
+    <div id="view-map">
+      <div class="toolbar">
+        <div class="seg" id="methodSeg" role="group" aria-label="Метод карты">
+          <button type="button" data-m="mds" title="Сохраняет расстояния во всех 25 измерениях">MDS · точные расстояния</button>
+          <button type="button" data-m="radar" title="Выбранная группа в центре, остальные на настоящем расстоянии от неё">Радар</button>
+          <button type="button" data-m="pca" title="PCA, пересчитанный по загруженным группам">PCA</button>
+          <button type="button" data-m="raw" title="Две исходные колонки координат, как в Vahaduo">Исходные оси</button>
+        </div>
+        <span class="axis-pick" id="axisPick" hidden>
+          <label for="axX">X</label><select id="axX"></select>
+          <label for="axY">Y</label><select id="axY"></select>
+        </span>
+        <span class="axis-pick" id="radarPick" hidden>Шкала
+          <span class="seg" id="radarSeg" role="group" aria-label="Шкала радара">
+            <button type="button" data-rs="sqrt" title="Радиус — корень из расстояния: ближние соседи раздвинуты, кольца подписаны настоящими значениями">√ ближние крупнее</button>
+            <button type="button" data-rs="lin" title="Радиус пропорционален расстоянию">линейная</button>
+          </span>
+        </span>
+        <div class="checks">
+          <label title="Показать отдельные образцы вокруг среднего каждой популяции"><input type="checkbox" id="optSamples"> Образцы</label>
+          <label><input type="checkbox" id="optLabels" checked> Подписи</label>
+          <label><input type="checkbox" id="optLinks" checked> Связи</label>
+          <label><input type="checkbox" id="optHulls"> Контуры</label>
+          <label title="Один цвет и один значок для всех популяций региона"><input type="checkbox" id="optRegionColors"> Цвет по регионам</label>
+        </div>
+        <span class="tool-gap"></span>
+        <div class="row small">
+          <button type="button" id="focusView" title="Скрыть группы за краем карты и пересчитать карту только для видимых"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>Пересчитать по кадру</button>
+          <button type="button" class="icon" id="flipX" title="Отразить по горизонтали" aria-label="Отразить по горизонтали"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg></button>
+          <button type="button" class="icon" id="flipY" title="Отразить по вертикали" aria-label="Отразить по вертикали"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/></svg></button>
+        </div>
+      </div>
+      <div class="mapwrap" id="mapWrap">
+        <canvas id="map" aria-label="Карта групп"></canvas>
+        <div class="mapctl">
+          <button type="button" id="zoomIn" aria-label="Приблизить" title="Приблизить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+          <button type="button" id="zoomOut" aria-label="Отдалить" title="Отдалить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="zoomFit" aria-label="Вписать всё" title="Вписать всё"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+        </div>
+        <div class="busy" id="busy" hidden>Считаю MDS…</div>
+        <div class="toast" id="mapToast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Вернуть все</button></div>
+        <div class="empty" id="mapEmpty" hidden><div><b>Карта пустая</b><span id="mapEmptyText">Вставьте координаты G25 слева и нажмите «Построить»</span></div></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="legend region-legend" id="regionLegend" role="group" aria-label="Регионы — нажмите, чтобы скрыть или показать" hidden></div>
+      <div class="mapfoot"><span class="chip" id="fitChip">—</span><p id="methodNote"></p></div>
+    </div>
+
+    <div id="view-matrix" hidden>
+      <div class="toolbar">
+        <span class="muted" style="font-size:13px">Строки упорядочены по дереву сходства (UPGMA), похожие группы стоят рядом</span>
+        <span class="tool-gap"></span>
+        <div class="row small"><button type="button" id="copyMatrix2">Копировать CSV</button></div>
+      </div>
+      <div class="mxwrap" id="mxWrap"><canvas id="mx" aria-label="Матрица расстояний"></canvas><div class="tip" id="mxTip" hidden></div></div>
+      <div class="legend"><span>близко</span><span class="ramp" id="ramp"></span><span>далеко</span><span class="mono" id="rampRange"></span></div>
+    </div>
+
+    <div id="view-tree" hidden>
+      <div class="toolbar"><span class="muted" style="font-size:13px">UPGMA по расстояниям между центрами пулов, шкала внизу — среднее расстояние между ветвями</span></div>
+      <div class="treewrap" id="treeBox"></div>
+    </div>
+  </section>
+
+  <aside class="col-right" aria-label="Выбранная группа">
+    <section class="sec" id="selSec"><div id="selBody"></div></section>
+    <section class="sec">
+      <h2>Точность карты</h2>
+      <p class="hint">Stress — доля искажения расстояний на плоскости: до 0.1 хорошо, выше 0.2 карте верить нельзя. Точки внизу — пары групп: по горизонтали настоящее расстояние, по вертикали расстояние на карте.</p>
+      <table class="fit-table" id="fitTable"></table>
+      <canvas id="shep" aria-label="Диаграмма Шепарда: настоящее расстояние против расстояния на карте"></canvas>
+    </section>
+    <section class="sec">
+      <h2>Экспорт</h2>
+      <div class="row">
+        <button type="button" id="copyPools">Координаты пулов</button>
+        <button type="button" id="copyMatrix">Матрица CSV</button>
+      </div>
+      <p class="hint">Координаты пулов — усреднённые строки G25, их можно вставить в Vahaduo как одну популяцию</p>
+    </section>
+  </aside>
+</main>
+
+<div class="overlay" id="copyBox" hidden>
+  <div class="ovl-card" role="dialog" aria-label="Ручное копирование">
+    <p style="margin:0">Браузер не дал скопировать автоматически. Текст ниже уже выделен, нажмите Ctrl+C.</p>
+    <textarea id="copyText" readonly></textarea>
+    <div class="row"><button type="button" id="copyClose">Закрыть</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (x, d = 4) => (x == null || !isFinite(x)) ? '—' : x.toFixed(d);
+const pct = (x) => (x * 100).toFixed(1).replace('.', ',') + '%';
+const fmtInt = (n) => n.toLocaleString('ru-RU');
+function plural(n, f){ const a = n % 10, b = n % 100; return f[(a === 1 && b !== 11) ? 0 : (a >= 2 && a <= 4 && (b < 10 || b >= 20)) ? 1 : 2]; }
+function niceStep(raw){ if (!(raw > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
+function decimalsFor(step){ return Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9))); }
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const SHAPES = ['circle', 'square', 'triangle', 'diamond', 'tri-down'];
+const BLUE = ['#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95','#104281','#0d366b'];
+const BIG = 3000;
+const KEY = 'g25map.v1';
+
+/* ---------- Global25 base ---------- */
+const REGIONS = {"names": {"eu-e": "Восточная Европа", "eu-c": "Центральная Европа", "eu-w": "Западная Европа и Британия", "eu-n": "Северная Европа", "eu-s": "Южная Европа", "eu-b": "Балканы и Греция", "volga": "Поволжье и Урал", "cau": "Кавказ", "tk": "Турки и курды", "wa": "Ближний Восток и Иран", "naf": "Северная Африка", "af": "Африка южнее Сахары", "ca": "Центральная Азия", "sa": "Южная Азия", "ea": "Восточная и Юго-Восточная Азия", "sib": "Сибирь и Дальний Восток", "am": "Америка", "oc": "Океания", "jew": "Еврейские общины"}, "tokens": {"eu-e": "Russian Ukrainian Belarusian Polish Lithuanian Latvian Estonian Moldovan Cossack", "eu-c": "German Austrian Swiss Czech Slovakian Hungarian Sorb", "eu-w": "English Scottish Irish Welsh French BelgianA BelgianB BelgianC Dutch Afrikaner Orcadian Shetlandic", "eu-n": "Swedish Norwegian Danish Icelandic Finnish Saami Karelian Vepsian Ingrian", "eu-s": "Spanish Portuguese Italian Sicilian Sardinian Maltese Basque Roma", "eu-b": "Greek Cypriot Albanian Bulgarian Serbian Croatian Bosnian Montenegrin Macedonian Slovenian Romanian Pomak Torbeši Gagauz Patriyot Rumelia", "volga": "Tatar Bashkir Chuvash Mari Udmurt Besermyan Mordovian Erzya Moksha Komi Kalmyk", "cau": "Abazin Abkhasian Adygei Akhvakh Andian Armenian Avar Azerbaijani Bagvalin Balkar Chamalin Chechen Cherkes Circassian Darginian Georgian Hinukh Hunzib Ingushian Kabardin Kaitag Karachay Karata Kubachinian Kumyk Lak Lezgin Nogai Ossetian Ratlub Tabasaran Talysh Tat Tindal Tsez Udi", "tk": "Turkish Kurd Alevi Ezid", "wa": "Alawite Assyrian BedouinA BedouinB Chaldean Druze EmiratiA EmiratiB EmiratiC Iranian Iraqi Jordanian Lebanese Mandaean Palestinian Samaritan Saudi SaudiA SaudiB Syrian Yemenite", "naf": "Algerian Berber Egyptian EgyptianA EgyptianB Libyan Moroccan Mozabite Saharawi Tunisia Tunisian", "af": "Baggara Baka Bakola Bantu Bedzan Biaka Bitonga Bulala Cameroon Chad Changana Chopi Datog Dinka Elmolo Eritrean Esan Ethiopian Fulani Gambian Ganguela Hadza Igbo Iraqw Ju Kaba Khomani Kikuyu Kongo Laka Lemande Luhya Luo Mada Madagascar Makhuwa Mandenka Manyika Masai Mbuti Mende Mwani Ndau Ngumba Nyaneka Nyanja Ogiek Rendille Ronga Saho Sandawe Sena Senegal Sengwer Somali Sudan Sudanese Tikar Tswa Umbundu Yoruba Zaghawa Yao", "ca": "Dungan Hazara Karakalpak Kazakh Kirghiz Pamiri Tajik Turkmen Uygur Uzbek", "sa": "Adiyan Ahir Angaria Ansari Aonaga Arain Arora Asur Awan Bahun Baidya Baiswar Balija Balochi Balti Baniya Bengali Bhil Bhilala Bhumihar Bhumij Bhunjia Bihar Birhor Bonda Brahmin Brahui Brokpa Bunt Burusho Chakkiliyan Chamar Changpa Chauhan Chaurasiya Chenchu Coorghi Damai Dharkar Dhurwa Dusadh Ezhava Fakirani Gadaba Gamit Garasia Garo Gaud Gond Great Gujarati Gujjar Gurung Hakkipikki Hmar Ho Irani Irula Jamatia Jamot Jarawa Jat Jatav Juang Kadar Kalash Kallar Kamboj Kamma Kanjar Karnataka Kashmiri Kayastha Khairwar Khandayat Kharia Khasi Khatri Kho Khonda Knanaya Kohistani Kol Koli Kom Kongu Konkani Korku Korwa Kshatriya Kuki Kumhar Kunbi Kurichiya Kurmi Kuruba Kurumba Kusunda Lambadi Lingayat Lodhi Lohana Lubana Madiga Magar Mahadeo Makrani Mala Malayan Maniyani Manjhi Mappila Maratha Mawasi Meo Mer Minicoy Mirpuri Mizo Munda Nadar Naga Nair Nasrani Nepali Newar Nicobarese Nihali Nyishi Onge Oraon Oswal Pal Pallan Panika Paniya Panta Parsi Pashtun Pasi Pathan Patidar Pillai Piramalai Poduval Pulaya Pulliyar Punjabi Rai Raj Rajbanshi Rajput Rathwa Reddy Relli Riang Rohingya Ror Sahariya Sakilli Saliya Santhal Satnami Sherpa Shia Siddi Sindhi Sinhala Sonar Sonkar Sri Subba Sugali Syed Tamang Tamil Tarkhan Teli Telugu Tharu Thiyya Toda Tripuri Tyagi Ulladan Uttar Vanniyar Velama Vellalar Vishwabrahmin Vishwakarma Vysya Yadav", "ea": "Aeta Agta Akha Ami Atayal Bai Baiku Bajo Baoan Batak Blang Bonan Burmese Cambodian Changshan Dai Daur Dong Dongxiang Dusun Gelao Han Hani Hezhen Hmong Htin Hui Igorot Indonesian Japanese Jehai Karen Khmer Kinh Korean Kuy Lahu Lao Lawa Lebbo Li Luzon Malay Manchu Maniq Maonan Miao Mlabri Mon Mongol Mongolian Mulam Murut Naxi Nyah Oroqen Pumi Qiang QingYao Salar She Tai Thai Tibetan Tu Tujia Vizayan Wa Xibo Yi Yugur Yuku Zhuang Mongola", "sib": "Altaian Buryat Chukchi Dolgan Eskimo Even Evenk Itelmen Ket Khakass Khamnegan Khanty Koryak Mansi Mogush Nanai Negidal Nenets Nganasan Nivkh Selkup Shor Teleut Todzin Tubalar Tuvinian Ulchi Yakut Yukagir", "am": "Amerindian Aymara Bolivian Cachi Chipewyan Colla Cree Greenlander Huichol Karitiana Mayan Mixe Mixtec Nahua Piapoco Pima Quechua Surui Tlingit Wichi Yukpa Zapotec", "oc": "Australian Hawaiian Koinanbe Kosipe Maori Papuan Nasoi", "jew": "Ashkenazi Belmonte Bukharian Cochin Karaite Mountain Mumbai Nash Romaniote"}, "overrides": {"North_Ossetian": "cau", "North_Kannadi": "sa", "Tatar_Crimean_steppe": "eu-e", "Tatar_Lipka": "eu-e", "Tatar_Siberian": "sib", "Tatar_Siberian_Zabolotniye": "sib", "Roma_Balkans": "eu-b"}};
+const REGION_ORDER = ['eu-e', 'eu-c', 'eu-w', 'eu-n', 'eu-s', 'eu-b', 'volga', 'cau', 'tk', 'wa', 'naf', 'af', 'ca', 'sa', 'ea', 'sib', 'am', 'oc', 'jew'];
+const TOK = new Map();
+for (const [r, list] of Object.entries(REGIONS.tokens)) for (const t of list.split(' ')) TOK.set(t, r);
+function regionOf(p){
+  if (REGIONS.overrides[p]) return REGIONS.overrides[p];
+  if (/(^|_)Jew(_|$)/.test(p) || /^(Ashkenazi|Karaite)(_|$)/.test(p)) return 'jew';
+  return TOK.get(p.split('_')[0]) || 'other';
+}
+// «Народ» — первое слово названия популяции (Turkish_Kayseri → Turkish), с поправками:
+// еврейские общины остаются отдельными (Italian_Jew), у названий-стран народ во втором слове (Ethiopian_Amhara),
+// BelgianA/B/C → Belgian, берберы Туниса — к Berber. Группы с пометкой выброса (_o) в среднее не входят.
+const OUTLIER_RE = /_o\d*$/;
+const ETH_PREFIX2 = new Set(['North', 'Sri', 'Great', 'Raj', 'Ju', 'Bihar', 'Karnataka', 'Cameroon', 'Chad', 'Senegal', 'Ethiopian', 'Madagascar', 'Indonesian', 'Iranian', 'Bantu', 'Tatar']);
+const ETH_FULL = new Set(['Uttar', 'Sudan']);
+const ETH_ALIAS = {Tunisia: 'Tunisian', North_Ossetian: 'Ossetian', Tatar_Siberian: 'Tatar_Siberian'};
+function ethnoKey(p){
+  const t = p.split('_');
+  const j = t.indexOf('Jew');
+  if (j > 0) return t.slice(0, j + 1).join('_');
+  if (t.includes('Berber')) return 'Berber';
+  if (ETH_FULL.has(t[0])) return p.replace(OUTLIER_RE, '');
+  let k = ETH_PREFIX2.has(t[0]) && t.length > 1 ? t[0] + '_' + t[1] : t[0];
+  k = k.replace(/^([A-Z][a-z]+)[A-C]$/, '$1');
+  return ETH_ALIAS[k] || k;
+}
+const STARTER = ['Ukrainian_Dnipro', 'Ukrainian_Lviv', 'Russian_Smolensk', 'Russian_Kursk', 'Belarusian', 'Polish', 'Lithuanian_VA',
+  'Finnish_Central', 'Swedish', 'Norwegian', 'English', 'Irish', 'French_Paris', 'German', 'Spanish_Andalucia', 'Basque_Spanish',
+  'Italian_Tuscany', 'Sardinian', 'Greek_Peloponnese', 'Bulgarian', 'Serbian', 'Hungarian', 'Romanian', 'Czech', 'Tatar_Kazan',
+  'Mordovian', 'Chechen', 'Armenian_Ararat', 'Georgian_Imer', 'Turkish_Kayseri', 'Iranian_Persian_Yazd', 'Lebanese_Christian', 'Saudi'];
+// «Цвет по регионам»: один цвет (слот палитры, c) и один значок на регион.
+// Соседние на карте регионы получают разные цвета; повторы цвета — только у далёких регионов, их различает значок.
+const REGION_STYLE = {
+  'eu-e': {c: 7, shape: 'circle'}, 'eu-c': {c: 6, shape: 'square'}, 'eu-w': {c: 0, shape: 'circle'},
+  'eu-n': {c: 2, shape: 'diamond'}, 'eu-s': {c: 3, shape: 'triangle'}, 'eu-b': {c: 1, shape: 'square'},
+  volga: {c: 5, shape: 'tri-down'}, cau: {c: 4, shape: 'diamond'}, tk: {c: 0, shape: 'triangle'}, wa: {c: 5, shape: 'circle'},
+  naf: {c: 2, shape: 'square'}, af: {c: 6, shape: 'tri-down'}, ca: {c: 3, shape: 'square'},
+  sa: {c: 1, shape: 'circle'}, ea: {c: 7, shape: 'triangle'}, sib: {c: 0, shape: 'tri-down'},
+  am: {c: 4, shape: 'triangle'}, oc: {c: 5, shape: 'square'}, jew: {c: 7, shape: 'diamond'},
+  own: {c: 8, shape: 'star'}, other: {c: 9, shape: 'circle', hollow: true}
+};
+const regionName = (r) => r === 'own' ? 'Свои образцы' : r === 'other' ? 'Прочие' : (REGIONS.names[r] || r);
+const BASE = {status: 'idle', pops: [], byName: new Map(), peoples: [], peopleByName: new Map(), total: 0, error: '', promise: null};
+function loadBase(){
+  if (BASE.promise) return BASE.promise;
+  BASE.status = 'loading';
+  BASE.promise = (async () => {
+    const emb = document.getElementById('g25-base');
+    let text = emb ? emb.textContent : '';
+    if (text.length < 1000){
+      const r = await fetch('data/g25_modern_scaled.txt');
+      if (!r.ok) throw new Error('сервер ответил ' + r.status);
+      text = await r.text();
+    }
+    const parsed = parseInput(text);
+    if (parsed.dims !== 25 || !parsed.samples.length) throw new Error('неожиданный формат файла');
+    const map = new Map();
+    for (const smp of parsed.samples){
+      smp.base = true;
+      let p = map.get(smp.pop);
+      if (!p){ p = {name: smp.pop, region: regionOf(smp.pop), samples: [], avg: null}; map.set(smp.pop, p); }
+      p.samples.push(smp);
+    }
+    BASE.pops = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+    // народы: популяции с одним ethnoKey; регион — тот, где больше всего образцов народа
+    const pm = new Map();
+    for (const p of BASE.pops){
+      const k = ethnoKey(p.name); p.people = k;
+      let pe = pm.get(k);
+      if (!pe){ pe = {name: k, region: 'other', pops: [], use: null, n: 0, outliers: 0, avg: null}; pm.set(k, pe); }
+      pe.pops.push(p);
+    }
+    for (const pe of pm.values()){
+      const rc = {}; for (const p of pe.pops) rc[p.region] = (rc[p.region] || 0) + p.samples.length;
+      pe.region = Object.keys(rc).sort((a, b) => rc[b] - rc[a])[0];
+      const main = pe.pops.filter(p => !OUTLIER_RE.test(p.name));
+      pe.use = main.length ? main : pe.pops; pe.outliers = pe.pops.length - pe.use.length;
+      pe.n = pe.use.reduce((a, p) => a + p.samples.length, 0);
+    }
+    BASE.peoples = [...pm.values()].sort((a, b) => a.name.localeCompare(b.name, 'en')); BASE.peopleByName = pm;
+    BASE.byName = map; BASE.total = parsed.samples.length; BASE.status = 'ready';
+  })().catch((e) => { BASE.status = 'error'; BASE.error = (e && e.message) || String(e); });
+  return BASE.promise;
+}
+function baseAvg(p){
+  if (!p.avg){
+    const v = new Float64Array(25), n = p.samples.length;
+    for (const smp of p.samples) for (let k = 0; k < 25; k++) v[k] += smp.v[k] / n;
+    p.avg = {label: p.name, pop: p.name, id: `среднее по ${n} ${plural(n, ['образцу', 'образцам', 'образцам'])}`, uid: p.name + ' (среднее)', v, base: true};
+  }
+  return p.avg;
+}
+function peopleAvg(pe){
+  if (!pe.avg){
+    const v = new Float64Array(25); let n = 0;
+    for (const p of pe.use) for (const smp of p.samples){ for (let k = 0; k < 25; k++) v[k] += smp.v[k]; n++; }
+    for (let k = 0; k < 25; k++) v[k] /= n;
+    const np = pe.use.length;
+    pe.avg = {label: pe.name, pop: pe.name, region: pe.region, base: true, v, uid: pe.name + ' (народ)',
+      id: `среднее по ${n} ${plural(n, ['образцу', 'образцам', 'образцам'])} из ${np} ${plural(np, ['популяции', 'популяций', 'популяций'])}` +
+        (pe.outliers ? `, без ${pe.outliers} ${plural(pe.outliers, ['выброса', 'выбросов', 'выбросов'])} (_o)` : '')};
+  }
+  return pe.avg;
+}
+function baseSelection(){
+  const out = [];
+  if (S.base.mode === 'eth'){
+    // народ показывается целиком, если отмечена хотя бы одна его популяция
+    const seen = new Set();
+    for (const name of S.base.pops){
+      const p = BASE.byName.get(name); if (!p || seen.has(p.people)) continue;
+      seen.add(p.people); out.push(peopleAvg(BASE.peopleByName.get(p.people)));
+    }
+    return out;
+  }
+  for (const name of S.base.pops){
+    const p = BASE.byName.get(name); if (!p) continue;
+    if (S.base.mode === 'avg') out.push(baseAvg(p)); else for (const smp of p.samples) out.push(smp);
+  }
+  return out;
+}
+
+/* ---------- state ---------- */
+const S = {
+  groupMode: 'full', renames: {}, excluded: [], hidden: [],
+  method: 'mds', axX: 0, axY: 1, flipX: false, flipY: false,
+  show: {samples: false, labels: true, links: true, hulls: false}, ver: 3, regionColors: true,
+  selected: null, nearMode: 'groups', tab: 'map',
+  base: {mode: 'ind', pops: []}, baseRegion: '', bannerOff: false, radarScale: 'sqrt'
+};
+let builtText = '', own = [], ownDims = 0, baseNote = '';
+let samples = [], dims = 0, parseErrors = [];
+let groupsAll = [], groupByName = new Map(), active = [], sampleGroup = new Int32Array(0);
+let Dm = null, pca = null, mds = null, fits = {}, L = null, dataVer = 0, treeCache = null;
+let mdsToken = 0;
+
+function save(){
+  clearTimeout(save.t);
+  save.t = setTimeout(() => {
+    try {
+      const raw = builtText.length < 3500000 ? builtText : null;
+      localStorage.setItem(KEY, JSON.stringify({...S, raw, tooBig: raw === null}));
+    } catch (e) { /* хранилище недоступно, работаем без него */ }
+  }, 300);
+}
+function loadSaved(){ try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+
+/* ---------- parsing ---------- */
+function parseInput(text){
+  const lines = text.split(/\r?\n/);
+  const rows = [], errors = [], dimCount = new Map();
+  for (let li = 0; li < lines.length; li++){
+    const line = lines[li].trim();
+    if (!line || line[0] === '#' || line.startsWith('//')) continue;
+    const parts = line.split(/[,;\t]/);
+    let label = parts[0].trim().replace(/^"(.*)"$/, '$1').trim();
+    const vals = []; let bad = false;
+    for (let k = 1; k < parts.length; k++){
+      const s = parts[k].trim().replace(/^"(.*)"$/, '$1');
+      if (s === '') continue;
+      const x = Number(s);
+      if (!Number.isFinite(x)) { bad = true; break; }
+      vals.push(x);
+    }
+    if (bad || vals.length < 2){
+      if (bad && rows.length === 0 && errors.length === 0) continue; // строка-заголовок
+      errors.push({line: li + 1, text: line.slice(0, 48), why: bad ? 'в координатах не число' : 'нет координат'});
+      continue;
+    }
+    rows.push({label: label || 'Без_имени', v: vals, line: li + 1});
+    dimCount.set(vals.length, (dimCount.get(vals.length) || 0) + 1);
+  }
+  let best = 0, bestN = -1;
+  for (const [d, n] of dimCount) if (n > bestN || (n === bestN && d > best)) { best = d; bestN = n; }
+  const out = [], seen = new Map();
+  for (const r of rows){
+    if (r.v.length !== best){ errors.push({line: r.line, text: r.label, why: `${r.v.length} чисел вместо ${best}`}); continue; }
+    const k = seen.get(r.label) || 0; seen.set(r.label, k + 1);
+    const ci = r.label.indexOf(':');
+    out.push({
+      label: r.label,
+      pop: (ci >= 0 ? r.label.slice(0, ci) : r.label).trim() || 'Без_имени',
+      id: ci >= 0 ? r.label.slice(ci + 1).trim() : '',
+      uid: k ? `${r.label} #${k + 1}` : r.label,
+      v: Float64Array.from(r.v)
+    });
+  }
+  return {samples: out, dims: best, errors};
+}
+
+/* ---------- grouping & analysis ---------- */
+function autoKey(s){
+  if (S.groupMode === 'p1') return s.pop.split('_')[0] || s.pop;
+  if (S.groupMode === 'p2') return s.pop.split('_').slice(0, 2).join('_') || s.pop;
+  if (S.groupMode === 'sample') return s.uid;
+  return s.pop;
+}
+function dist(a, b){ let s = 0; for (let k = 0; k < a.length; k++){ const d = a[k] - b[k]; s += d * d; } return Math.sqrt(s); }
+
+function regroup(){
+  const excl = new Set(S.excluded), hidden = new Set(S.hidden);
+  const map = new Map();
+  samples.forEach((s, i) => {
+    const key = autoKey(s);
+    const name = S.renames[key] || key;
+    let g = map.get(name);
+    if (!g){ g = {name, keys: new Set(), members: [], used: []}; map.set(name, g); }
+    g.keys.add(key); g.members.push(i);
+    if (!excl.has(s.uid)) g.used.push(i);
+  });
+  groupsAll = [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  groupsAll.forEach((g, idx) => {
+    g.ci = idx % 8; g.shape = SHAPES[Math.floor(idx / 8) % 5]; g.hollow = Math.floor(idx / 40) % 2 === 1;
+    g.n = g.used.length; g.a = -1;
+    g.c = new Float64Array(dims);
+    for (const i of g.used){ const v = samples[i].v; for (let k = 0; k < dims; k++) g.c[k] += v[k]; }
+    if (g.n) for (let k = 0; k < dims; k++) g.c[k] /= g.n;
+    let sp = 0; for (const i of g.used) sp += dist(samples[i].v, g.c);
+    g.spread = g.n ? sp / g.n : NaN;
+    g.renamed = [...g.keys].some(k => S.renames[k] !== undefined);
+    g.own = g.members.some(i => samples[i].own);
+    g.region = g.own ? 'own' : (samples[g.members[0]].region || regionOf(samples[g.members[0]].pop));
+  });
+  applyGroupStyles();
+  groupByName = new Map(groupsAll.map(g => [g.name, g]));
+  active = groupsAll.filter(g => g.n > 0 && !hidden.has(g.name));
+  active.forEach((g, a) => { g.a = a; });
+  sampleGroup = new Int32Array(samples.length).fill(-1);
+  for (const g of active) for (const i of g.used) sampleGroup[i] = g.a;
+
+  const G = active.length;
+  Dm = null;
+  if (G >= 2 && G <= BIG){
+    Dm = new Float32Array(G * G);
+    for (let i = 0; i < G; i++) for (let j = i + 1; j < G; j++){ const d = dist(active[i].c, active[j].c); Dm[i * G + j] = d; Dm[j * G + i] = d; }
+  }
+  computePCA();
+  fits = {};
+  if (Dm){
+    fits.pca = fidelity(pca.g);
+    fits.raw = fidelity(rawCentroids());
+  }
+  dataVer++; treeCache = null; mds = null;
+  startMDS();
+}
+
+function jacobiEig(A, n){
+  const a = Float64Array.from(A), v = new Float64Array(n * n);
+  for (let i = 0; i < n; i++) v[i * n + i] = 1;
+  for (let sweep = 0; sweep < 80; sweep++){
+    let off = 0, diag = 0;
+    for (let p = 0; p < n; p++){ diag += a[p * n + p] * a[p * n + p]; for (let q = p + 1; q < n; q++) off += a[p * n + q] * a[p * n + q]; }
+    if (off <= 1e-24 * Math.max(diag, 1e-300)) break;
+    for (let p = 0; p < n - 1; p++) for (let q = p + 1; q < n; q++){
+      const apq = a[p * n + q];
+      if (Math.abs(apq) < 1e-300) continue;
+      const theta = (a[q * n + q] - a[p * n + p]) / (2 * apq);
+      const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+      const c = 1 / Math.sqrt(t * t + 1), s = t * c;
+      for (let k = 0; k < n; k++){ const akp = a[k * n + p], akq = a[k * n + q]; a[k * n + p] = c * akp - s * akq; a[k * n + q] = s * akp + c * akq; }
+      for (let k = 0; k < n; k++){ const apk = a[p * n + k], aqk = a[q * n + k]; a[p * n + k] = c * apk - s * aqk; a[q * n + k] = s * apk + c * aqk; }
+      for (let k = 0; k < n; k++){ const vkp = v[k * n + p], vkq = v[k * n + q]; v[k * n + p] = c * vkp - s * vkq; v[k * n + q] = s * vkp + c * vkq; }
+    }
+  }
+  const idx = Array.from({length: n}, (_, i) => i).sort((x, y) => a[y * n + y] - a[x * n + x]);
+  return {vals: idx.map(i => Math.max(0, a[i * n + i])), vecs: idx.map(i => Float64Array.from({length: n}, (_, k) => v[k * n + i]))};
+}
+
+function computePCA(){
+  const G = active.length, D = dims;
+  if (!G){ pca = null; return; }
+  const pts = [];
+  if (G >= 3) active.forEach(g => pts.push(g.c));
+  else active.forEach(g => g.used.forEach(i => pts.push(samples[i].v)));
+  const n = pts.length, mean = new Float64Array(D);
+  for (const p of pts) for (let k = 0; k < D; k++) mean[k] += p[k] / n;
+  let vecs, vals, explained = [0, 0];
+  if (n >= 2 && D >= 2){
+    const C = new Float64Array(D * D);
+    for (const p of pts) for (let i = 0; i < D; i++){ const di = p[i] - mean[i]; for (let j = i; j < D; j++) C[i * D + j] += di * (p[j] - mean[j]) / n; }
+    for (let i = 0; i < D; i++) for (let j = 0; j < i; j++) C[i * D + j] = C[j * D + i];
+    const e = jacobiEig(C, D); vecs = e.vecs; vals = e.vals;
+    const tot = vals.reduce((x, y) => x + y, 0) || 1;
+    explained = [vals[0] / tot, vals[1] / tot];
+    // стабильный знак: самая большая компонента вектора положительна
+    for (const vv of vecs){ let m = 0; for (let k = 0; k < D; k++) if (Math.abs(vv[k]) > Math.abs(vv[m])) m = k; if (vv[m] < 0) for (let k = 0; k < D; k++) vv[k] = -vv[k]; }
+  } else {
+    vecs = [0, 1].map(i => Float64Array.from({length: D}, (_, k) => k === i ? 1 : 0)); vals = [0, 0];
+  }
+  const v1 = vecs[0], v2 = vecs[1] || new Float64Array(D);
+  const proj = (p, out, o) => { let x = 0, y = 0; for (let k = 0; k < D; k++){ const d = p[k] - mean[k]; x += d * v1[k]; y += d * v2[k]; } out[o] = x; out[o + 1] = y; };
+  const g2 = new Float64Array(2 * G), s2 = new Float64Array(2 * samples.length);
+  active.forEach((g, a) => proj(g.c, g2, 2 * a));
+  samples.forEach((s, i) => proj(s.v, s2, 2 * i));
+  pca = {mean, vecs, vals, explained, g: g2, s: s2};
+}
+
+function rawCentroids(){
+  const G = active.length, out = new Float64Array(2 * G);
+  active.forEach((g, a) => { out[2 * a] = g.c[S.axX]; out[2 * a + 1] = g.c[S.axY]; });
+  return out;
+}
+
+function fidelity(g){
+  const G = active.length;
+  if (!Dm || G < 3 || !g) return null;
+  let num = 0, den = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, n = 0;
+  for (let i = 0; i < G; i++) for (let j = i + 1; j < G; j++){
+    const t = Dm[i * G + j], d = Math.hypot(g[2 * i] - g[2 * j], g[2 * i + 1] - g[2 * j + 1]);
+    num += (d - t) * (d - t); den += t * t; sx += t; sy += d; sxx += t * t; syy += d * d; sxy += t * d; n++;
+  }
+  const r = (n * sxy - sx * sy) / Math.sqrt(Math.max(1e-300, (n * sxx - sx * sx) * (n * syy - sy * sy)));
+  return {stress: Math.sqrt(num / (den || 1)), r};
+}
+
+/* ---------- MDS (SMACOF) ---------- */
+function startMDS(){
+  const token = ++mdsToken, G = active.length;
+  setBusy(false);
+  if (!Dm || G < 2 || !pca) return;
+  const X = Float64Array.from(pca.g);
+  let ms = 0; for (let i = 0; i < Dm.length; i++) ms += Dm[i] * Dm[i];
+  const jit = Math.sqrt(ms / Dm.length) * 1e-3 || 1e-6;
+  const rnd = mulberry32(11);
+  for (let i = 0; i < X.length; i++) X[i] += (rnd() - 0.5) * jit;
+  const Xn = new Float64Array(2 * G);
+  const maxIt = 500; let it = 0, prev = Infinity, done = false;
+  const step = () => {
+    if (token !== mdsToken) return;
+    const t0 = performance.now();
+    while (!done && performance.now() - t0 < 28){
+      Xn.fill(0); let st = 0, den = 0;
+      for (let i = 0; i < G; i++){
+        const xi = X[2 * i], yi = X[2 * i + 1], row = i * G;
+        for (let j = i + 1; j < G; j++){
+          const dx = xi - X[2 * j], dy = yi - X[2 * j + 1];
+          const d = Math.sqrt(dx * dx + dy * dy), t = Dm[row + j];
+          st += (d - t) * (d - t); den += t * t;
+          if (d > 1e-15){ const b = t / d; Xn[2 * i] += b * dx; Xn[2 * i + 1] += b * dy; Xn[2 * j] -= b * dx; Xn[2 * j + 1] -= b * dy; }
+        }
+      }
+      for (let k = 0; k < 2 * G; k++) X[k] = Xn[k] / G;
+      const s = st / (den || 1);
+      it++;
+      if (it >= maxIt || (prev < Infinity && (prev - s) <= 1e-7 * prev)) done = true;
+      prev = s;
+    }
+    if (!done){ setBusy(true, it / maxIt); setTimeout(step, 0); return; }
+    mds = {g: alignTo(X, pca.g, G)};
+    fits.mds = fidelity(mds.g);
+    setBusy(false);
+    if (S.method === 'mds' || S.method === 'radar'){ buildLayout(); fitView(); }
+    renderFit(); drawMap();
+  };
+  if (G > 300) setBusy(true, 0);
+  setTimeout(step, 0);
+}
+function alignTo(X, Y, G){
+  // поворот/отражение MDS-решения к осям PCA, чтобы карты выглядели одинаково ориентированными
+  let mx = 0, my = 0, ux = 0, uy = 0;
+  for (let i = 0; i < G; i++){ mx += X[2 * i] / G; my += X[2 * i + 1] / G; ux += Y[2 * i] / G; uy += Y[2 * i + 1] / G; }
+  let best = null;
+  for (const refl of [1, -1]){
+    let A = 0, B = 0;
+    for (let i = 0; i < G; i++){
+      const px = X[2 * i] - mx, py = (X[2 * i + 1] - my) * refl, qx = Y[2 * i] - ux, qy = Y[2 * i + 1] - uy;
+      A += px * qx + py * qy; B += px * qy - py * qx;
+    }
+    const score = Math.hypot(A, B);
+    if (!best || score > best.score) best = {score, refl, th: Math.atan2(B, A)};
+  }
+  const c = Math.cos(best.th), s = Math.sin(best.th), out = new Float64Array(2 * G);
+  for (let i = 0; i < G; i++){
+    const px = X[2 * i] - mx, py = (X[2 * i + 1] - my) * best.refl;
+    out[2 * i] = px * c - py * s + ux; out[2 * i + 1] = px * s + py * c + uy;
+  }
+  return out;
+}
+function setBusy(on, frac){
+  const b = $('busy');
+  b.hidden = !on || S.tab !== 'map' || (S.method !== 'mds' && S.method !== 'radar');
+  if (on) b.textContent = `Считаю MDS… ${Math.round((frac || 0) * 100)}%`;
+}
+
+/* ---------- clustering (UPGMA) ---------- */
+function getTree(){
+  if (treeCache && treeCache.ver === dataVer) return treeCache.root;
+  const G = active.length;
+  if (!Dm || G < 2 || G > 900){ treeCache = {ver: dataVer, root: null}; return null; }
+  const D = Float64Array.from(Dm), alive = new Uint8Array(G).fill(1);
+  const slot = active.map((g, a) => ({leaf: true, a, h: 0, size: 1}));
+  for (let step = 0; step < G - 1; step++){
+    let bi = -1, bj = -1, bd = Infinity;
+    for (let i = 0; i < G; i++){ if (!alive[i]) continue; const row = i * G; for (let j = i + 1; j < G; j++) if (alive[j] && D[row + j] < bd){ bd = D[row + j]; bi = i; bj = j; } }
+    const A = slot[bi], B = slot[bj];
+    const node = {leaf: false, l: A.h <= B.h ? A : B, r: A.h <= B.h ? B : A, h: bd, size: A.size + B.size};
+    for (let k = 0; k < G; k++) if (alive[k] && k !== bi && k !== bj){
+      const nd = (A.size * D[bi * G + k] + B.size * D[bj * G + k]) / (A.size + B.size);
+      D[bi * G + k] = nd; D[k * G + bi] = nd;
+    }
+    alive[bj] = 0; slot[bi] = node;
+  }
+  const root = slot[alive.indexOf(1)];
+  treeCache = {ver: dataVer, root};
+  return root;
+}
+function leafOrder(){
+  const root = getTree();
+  if (!root) return active.map((g, a) => a).sort((x, y) => pca.g[2 * x] - pca.g[2 * y]);
+  const out = []; const walk = (n) => { if (n.leaf) out.push(n.a); else { walk(n.l); walk(n.r); } }; walk(root);
+  return out;
+}
+
+/* ---------- theme ---------- */
+let T = {};
+function readTheme(){
+  const cs = getComputedStyle(document.documentElement);
+  const v = (n) => cs.getPropertyValue(n).trim();
+  T = {surface: v('--surface'), surface2: v('--surface-2'), ink: v('--ink'), ink2: v('--ink-2'), muted: v('--muted'),
+       grid: v('--grid'), line: v('--line'), lineStrong: v('--line-strong'), dark: v('--is-dark') === '1',
+       s: Array.from({length: 10}, (_, i) => v('--s' + (i + 1))),
+       good: v('--good'), warning: v('--warning'), critical: v('--critical')};
+  T.ramp = T.dark ? BLUE.slice().reverse() : BLUE.slice();
+  const rampEl = $('ramp'); if (rampEl) rampEl.style.background = `linear-gradient(90deg, ${T.ramp.slice().reverse().join(',')})`;
+}
+function rampColor(t){ // t: 0 = далеко (слабо), 1 = близко (сильно)
+  const r = T.ramp, x = Math.max(0, Math.min(1, t)) * (r.length - 1), i = Math.floor(x), f = x - i;
+  if (i >= r.length - 1) return r[r.length - 1];
+  const a = parseInt(r[i].slice(1), 16), b = parseInt(r[i + 1].slice(1), 16);
+  const ch = (sh) => Math.round(((a >> sh) & 255) * (1 - f) + ((b >> sh) & 255) * f);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+const FONT_LABEL = '500 12px "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif';
+const FONT_LABEL_SEL = '600 13.5px "IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif';
+const FONT_MONO = '11px "IBM Plex Mono",ui-monospace,Consolas,monospace';
+
+function applyGroupStyles(){
+  groupsAll.forEach((g, idx) => {
+    if (S.regionColors){ const st = REGION_STYLE[g.region] || REGION_STYLE.other; g.ci = st.c; g.shape = st.shape; g.hollow = !!st.hollow; }
+    else { g.ci = idx % 8; g.shape = SHAPES[Math.floor(idx / 8) % 5]; g.hollow = Math.floor(idx / 40) % 2 === 1; }
+  });
+}
+function starD(x, y, R){
+  let d = '';
+  for (let k = 0; k < 10; k++){ const ang = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? R * 0.43 : R; d += (k ? 'L' : 'M') + (x + rr * Math.cos(ang)).toFixed(2) + ' ' + (y + rr * Math.sin(ang)).toFixed(2); }
+  return d + 'Z';
+}
+function shapePath(ctx, shape, x, y, r){
+  ctx.beginPath();
+  switch (shape){
+    case 'square': ctx.rect(x - r * 0.86, y - r * 0.86, r * 1.72, r * 1.72); break;
+    case 'triangle': ctx.moveTo(x, y - r * 1.15); ctx.lineTo(x + r * 1.08, y + r * 0.78); ctx.lineTo(x - r * 1.08, y + r * 0.78); ctx.closePath(); break;
+    case 'tri-down': ctx.moveTo(x, y + r * 1.15); ctx.lineTo(x + r * 1.08, y - r * 0.78); ctx.lineTo(x - r * 1.08, y - r * 0.78); ctx.closePath(); break;
+    case 'diamond': ctx.moveTo(x, y - r * 1.22); ctx.lineTo(x + r * 1.02, y); ctx.lineTo(x, y + r * 1.22); ctx.lineTo(x - r * 1.02, y); ctx.closePath(); break;
+    case 'star': {
+      for (let k = 0; k < 10; k++){ const ang = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.62 : r * 1.45; const px = x + rr * Math.cos(ang), py = y + rr * Math.sin(ang); k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.closePath(); break;
+    }
+    default: ctx.arc(x, y, r, 0, Math.PI * 2);
+  }
+}
+function swatch(g, size = 14){
+  const c = `var(--s${g.ci + 1})`;
+  const st = g.hollow ? `fill:var(--surface);stroke:${c};stroke-width:2` : `fill:${c}`;
+  const p = {circle: '<circle cx="7" cy="7" r="5"/>', square: '<rect x="2.3" y="2.3" width="9.4" height="9.4"/>',
+    triangle: '<path d="M7 1.6 12.7 11.8H1.3Z"/>', diamond: '<path d="M7 .8 12.8 7 7 13.2 1.2 7Z"/>',
+    'tri-down': '<path d="M7 12.4 12.7 2.2H1.3Z"/>', star: `<path d="${starD(7, 7.4, 6.6)}"/>`}[g.shape];
+  return `<svg class="sw" width="${size}" height="${size}" viewBox="0 0 14 14" aria-hidden="true" style="${st}">${p}</svg>`;
+}
+function statusOf(st){
+  if (st == null || !isFinite(st)) return null;
+  if (st < 0.05) return {t: 'отлично', k: 'good'};
+  if (st < 0.10) return {t: 'хорошо', k: 'good'};
+  if (st < 0.20) return {t: 'приемлемо', k: 'warning'};
+  return {t: 'сильно искажено', k: 'critical'};
+}
+function statusIcon(k){
+  if (k === 'good') return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6.5" style="fill:var(--good)"/><path d="M4 7.2 6.1 9.2 10 5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (k === 'warning') return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .8 13.4 12.6H.6Z" style="fill:var(--warning)"/><path d="M7 5v3.4" stroke="#0b0b0b" stroke-width="1.7" stroke-linecap="round"/><circle cx="7" cy="10.5" r=".95" fill="#0b0b0b"/></svg>';
+  return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6.5" style="fill:var(--critical)"/><path d="M4.6 4.6 9.4 9.4M9.4 4.6 4.6 9.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+}
+
+/* ---------- layout for the map ---------- */
+function buildLayout(){
+  const G = active.length;
+  if (!G || !pca){ L = null; return; }
+  const N = samples.length, g = new Float64Array(2 * G), s = new Float64Array(2 * N);
+  let xl, yl, kind = S.method;
+  let center = -1;
+  if (S.method === 'radar'){
+    // выбранная группа в центре, остальные — на настоящем расстоянии, направление с карты MDS
+    let c = S.selected && groupByName.get(S.selected);
+    if (!c || c.a < 0){ c = active.find(x => x.own) || groupByName.get(STARTER[0]); if (!c || c.a < 0) c = active[0]; S.selected = c.name; }
+    center = c.a;
+    const ref = mds ? mds.g : pca.g, ox = ref[2 * center], oy = ref[2 * center + 1];
+    const R = (d) => S.radarScale === 'lin' ? d : Math.sqrt(d);
+    for (let a = 0; a < G; a++){
+      if (a === center) continue;
+      const d = Dm ? Dm[center * G + a] : dist(c.c, active[a].c);
+      let dx = ref[2 * a] - ox, dy = ref[2 * a + 1] - oy;
+      if (Math.abs(dx) + Math.abs(dy) < 1e-12){ dx = Math.cos(a * 2.39996); dy = Math.sin(a * 2.39996); }
+      const th = Math.atan2(dy, dx), r = R(d);
+      g[2 * a] = r * Math.cos(th); g[2 * a + 1] = r * Math.sin(th);
+    }
+    s.fill(NaN);
+    for (const i of c.used){
+      let dx = pca.s[2 * i] - pca.g[2 * center], dy = pca.s[2 * i + 1] - pca.g[2 * center + 1];
+      if (Math.abs(dx) + Math.abs(dy) < 1e-12){ dx = 1; dy = 0; }
+      const th = Math.atan2(dy, dx), r = R(dist(samples[i].v, c.c));
+      s[2 * i] = r * Math.cos(th); s[2 * i + 1] = r * Math.sin(th);
+    }
+    xl = ''; yl = '';
+  } else if (S.method === 'raw'){
+    const ax = S.axX, ay = S.axY;
+    active.forEach((gr, a) => { g[2 * a] = gr.c[ax]; g[2 * a + 1] = gr.c[ay]; });
+    samples.forEach((sm, i) => { s[2 * i] = sm.v[ax]; s[2 * i + 1] = sm.v[ay]; });
+    xl = `PC${ax + 1}`; yl = `PC${ay + 1}`;
+  } else if (S.method === 'mds' && mds){
+    g.set(mds.g);
+    for (let i = 0; i < N; i++){ const a = sampleGroup[i]; if (a < 0) continue;
+      s[2 * i] = mds.g[2 * a] + pca.s[2 * i] - pca.g[2 * a]; s[2 * i + 1] = mds.g[2 * a + 1] + pca.s[2 * i + 1] - pca.g[2 * a + 1]; }
+    xl = 'MDS 1'; yl = 'MDS 2';
+  } else {
+    g.set(pca.g); s.set(pca.s);
+    xl = `Ось 1 · ${pct(pca.explained[0])}`; yl = `Ось 2 · ${pct(pca.explained[1])}`;
+    if (S.method === 'mds') kind = 'preview';
+  }
+  if (S.flipX){ for (let k = 0; k < g.length; k += 2) g[k] = -g[k]; for (let k = 0; k < s.length; k += 2) s[k] = -s[k]; }
+  if (S.flipY){ for (let k = 1; k < g.length; k += 2) g[k] = -g[k]; for (let k = 1; k < s.length; k += 2) s[k] = -s[k]; }
+  L = {g, s, xl, yl, kind, center};
+}
+
+/* ---------- map view ---------- */
+const mapCanvas = $('map'), mapWrap = $('mapWrap');
+let mctx = mapCanvas.getContext('2d');
+let view = {cx: 0, cy: 0, k: 100}, mapW = 0, mapH = 0, hover = null, mapQueued = false;
+const labelW = new Map();
+function sizeCanvas(cv, w, h){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+}
+function resizeMap(){
+  const w = mapWrap.clientWidth, h = mapWrap.clientHeight;
+  if (!w || !h) return;
+  const first = !mapW;
+  mapW = w; mapH = h; mctx = sizeCanvas(mapCanvas, w, h);
+  if (first) fitView(); else drawMap();
+}
+const SX = (x) => mapW / 2 + (x - view.cx) * view.k;
+const SY = (y) => mapH / 2 - (y - view.cy) * view.k;
+function fitView(){
+  if (!L || !mapW){ drawMap(); return; }
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const inc = (x, y) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; };
+  if (L.kind === 'radar'){
+    // радар вписывается по кругу с 40 ближайшими группами, остальные — за краем
+    const rs = active.map(g => Math.hypot(L.g[2 * g.a], L.g[2 * g.a + 1])).sort((p, q) => p - q);
+    const lim = (rs[Math.min(rs.length - 1, RADAR_FIT)] || 0.01) * 1.06;
+    inc(-lim, -lim); inc(lim, lim);
+  } else {
+    for (let a = 0; a < active.length; a++) inc(L.g[2 * a], L.g[2 * a + 1]);
+    if (S.show.samples) for (let i = 0; i < samples.length; i++) if (sampleGroup[i] >= 0) inc(L.s[2 * i], L.s[2 * i + 1]);
+  }
+  const padL = 46, padR = S.show.labels ? 110 : 50, padT = 34, padB = 52;
+  const bw = Math.max(x1 - x0, 1e-4), bh = Math.max(y1 - y0, 1e-4);
+  view.k = Math.max(1e-6, Math.min((mapW - padL - padR) / bw, (mapH - padT - padB) / bh));
+  view.cx = (x0 + x1) / 2 + (padR - padL) / (2 * view.k);
+  view.cy = (y0 + y1) / 2 + (padT - padB) / (2 * view.k);
+  drawMap();
+}
+function zoomAt(px, py, f){
+  const wx = view.cx + (px - mapW / 2) / view.k, wy = view.cy - (py - mapH / 2) / view.k;
+  view.k = Math.max(1e-3, Math.min(view.k * f, 1e9));
+  view.cx = wx - (px - mapW / 2) / view.k; view.cy = wy + (py - mapH / 2) / view.k;
+  drawMap();
+}
+function drawMap(){
+  if (mapQueued) return; mapQueued = true;
+  requestAnimationFrame(() => { mapQueued = false; paintMap(); });
+}
+function selIndex(){ const g = S.selected && groupByName.get(S.selected); return g ? g.a : -1; }
+function nearestActive(c, skipA, k){
+  const out = [];
+  for (const g of active){ if (g.a === skipA) continue; out.push({g, d: dist(c, g.c)}); }
+  out.sort((x, y) => x.d - y.d);
+  return k ? out.slice(0, k) : out;
+}
+function convexHull(pts){
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts){ while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+function measure(ctx, font, text){
+  const key = font + '|' + text; let w = labelW.get(key);
+  if (w === undefined){ ctx.font = font; w = ctx.measureText(text).width; labelW.set(key, w); }
+  return w;
+}
+const RADAR_FIT = 40;
+const RING_STEPS = [0.002, 0.005, 0.01, 0.015, 0.02, 0.03, 0.04, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2];
+function drawRings(ctx, W, H){
+  const cx = SX(0), cy = SY(0);
+  const R = (v) => (S.radarScale === 'lin' ? v : Math.sqrt(v)) * view.k;
+  const maxR = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+  const rings = []; let last = 0;
+  for (const v of RING_STEPS){ const r = R(v); if (r > maxR) break; if (r - last >= 34){ rings.push([v, r]); last = r; } }
+  ctx.lineWidth = 1; ctx.strokeStyle = T.line;
+  for (const [, r] of rings){ ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.font = FONT_MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const [v, r] of rings){
+    let placed = false;
+    for (const ang of [-Math.PI / 3, -2 * Math.PI / 3, Math.PI / 3, 2 * Math.PI / 3]){
+      const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
+      if (x < 16 || x > W - 16 || y < 10 || y > H - 30) continue;
+      ctx.strokeStyle = T.surface; ctx.lineWidth = 3.5; ctx.strokeText(String(v), x, y);
+      ctx.fillStyle = T.ink2; ctx.fillText(String(v), x, y);
+      placed = true; break;
+    }
+    if (!placed) continue;
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  const c = active[L.center];
+  if (c){
+    const t = `Кольца — настоящее расстояние от ${c.name}${S.radarScale === 'lin' ? '' : ', шкала √'}`;
+    const w = measure(ctx, FONT_MONO, t);
+    ctx.fillStyle = T.surface; ctx.globalAlpha = 0.85; ctx.fillRect(8, H - 30, w + 12, 22); ctx.globalAlpha = 1;
+    ctx.fillStyle = T.ink; ctx.fillText(t, 14, H - 14);
+  }
+}
+function paintMap(){
+  const ctx = mctx, W = mapW, H = mapH;
+  if (!W) return;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = T.surface; ctx.fillRect(0, 0, W, H);
+  const empty = $('mapEmpty');
+  if (!L){
+    empty.hidden = false;
+    const loading = !samples.length && BASE.status === 'loading' && S.base.pops.length;
+    empty.querySelector('b').textContent = loading ? 'Минутку' : 'Карта пустая';
+    $('mapEmptyText').textContent = samples.length ? 'Все группы скрыты. Включите хотя бы одну в списке групп.'
+      : loading ? 'Загружаю базу Global25…'
+      : 'Отметьте популяции в панели «База Global25» или вставьте свои координаты.';
+    return;
+  }
+  empty.hidden = true;
+
+  // сетка (в радаре — кольца расстояний)
+  const radar = L.kind === 'radar';
+  if (radar) drawRings(ctx, W, H);
+  const step = niceStep(90 / view.k), dec = decimalsFor(step);
+  const wx0 = view.cx - W / 2 / view.k, wx1 = view.cx + W / 2 / view.k, wy0 = view.cy - H / 2 / view.k, wy1 = view.cy + H / 2 / view.k;
+  if (!radar){
+  ctx.lineWidth = 1; ctx.strokeStyle = T.grid; ctx.beginPath();
+  for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step){ const sx = Math.round(SX(x)) + 0.5; ctx.moveTo(sx, 0); ctx.lineTo(sx, H); }
+  for (let y = Math.ceil(wy0 / step) * step; y <= wy1; y += step){ const sy = Math.round(SY(y)) + 0.5; ctx.moveTo(0, sy); ctx.lineTo(W, sy); }
+  ctx.stroke();
+  ctx.font = FONT_MONO; ctx.fillStyle = T.muted; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  for (let x = Math.ceil(wx0 / step) * step; x <= wx1; x += step){ const sx = SX(x); if (sx > 40 && sx < W - 50) ctx.fillText((Math.abs(x) < step / 1e6 ? 0 : x).toFixed(dec), sx, H - 16); }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (let y = Math.ceil(wy0 / step) * step; y <= wy1; y += step){ const sy = SY(y); if (sy > 50 && sy < H - 30) ctx.fillText((Math.abs(y) < step / 1e6 ? 0 : y).toFixed(dec), 6, sy); }
+  }
+
+  const sel = selIndex(), hasSel = sel >= 0;
+  const G = active.length;
+
+  // контуры групп
+  if (S.show.hulls && !radar){
+    for (const g of active){
+      if (g.used.length < 3) continue;
+      const pts = g.used.map(i => [SX(L.s[2 * i]), SY(L.s[2 * i + 1])]);
+      const hull = convexHull(pts); if (hull.length < 3) continue;
+      ctx.beginPath(); hull.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+      ctx.fillStyle = T.s[g.ci]; ctx.globalAlpha = hasSel && g.a !== sel ? 0.03 : 0.08; ctx.fill();
+      ctx.strokeStyle = T.s[g.ci]; ctx.globalAlpha = hasSel && g.a !== sel ? 0.18 : 0.5; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // связи к ближайшим
+  let links = [];
+  if (S.show.links && hasSel){
+    const g = active[sel];
+    links = nearestActive(g.c, sel, 6);
+    ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.25; ctx.strokeStyle = T.ink2; ctx.globalAlpha = radar ? 0.3 : 0.55;
+    ctx.beginPath();
+    for (const {g: h} of links){ ctx.moveTo(SX(L.g[2 * sel]), SY(L.g[2 * sel + 1])); ctx.lineTo(SX(L.g[2 * h.a]), SY(L.g[2 * h.a + 1])); }
+    ctx.stroke(); ctx.restore();
+  }
+
+  // образцы
+  if (S.show.samples){
+    for (const g of active){
+      const isSel = g.a === sel;
+      ctx.globalAlpha = hasSel ? (isSel ? 0.9 : 0.16) : 0.5;
+      const col = T.s[g.ci];
+      for (const i of g.used){
+        const x = SX(L.s[2 * i]), y = SY(L.s[2 * i + 1]);
+        if (x !== x || x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+        shapePath(ctx, g.shape, x, y, 3.4);
+        if (g.hollow){ ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke(); } else { ctx.fillStyle = col; ctx.fill(); }
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // центры групп
+  const order = active.map(g => g.a).sort((x, y) => (x === sel) - (y === sel));
+  for (const a of order){
+    const g = active[a], x = SX(L.g[2 * a]), y = SY(L.g[2 * a + 1]);
+    if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+    const r = a === sel ? 8 : 6.5;
+    ctx.globalAlpha = hasSel && a !== sel ? 0.55 : 1;
+    shapePath(ctx, g.shape, x, y, r + 2); ctx.fillStyle = T.surface; ctx.fill();
+    shapePath(ctx, g.shape, x, y, r);
+    if (g.hollow){ ctx.fillStyle = T.surface; ctx.fill(); ctx.strokeStyle = T.s[g.ci]; ctx.lineWidth = 2.2; ctx.stroke(); }
+    else { ctx.fillStyle = T.s[g.ci]; ctx.fill(); }
+    if (a === sel){ ctx.globalAlpha = 1; shapePath(ctx, g.shape, x, y, r + 4.5); ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+
+  // подписи
+  const occupied = [];
+  const CELL = 64, grid = new Map();
+  const cellsOf = (b) => { const out = []; for (let cx = Math.floor(b[0] / CELL); cx <= Math.floor(b[2] / CELL); cx++) for (let cy = Math.floor(b[1] / CELL); cy <= Math.floor(b[3] / CELL); cy++) out.push(cx + ',' + cy); return out; };
+  const hits = (b) => { for (const c of cellsOf(b)){ const arr = grid.get(c); if (arr) for (const o of arr) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) return true; } return false; };
+  const put = (b) => { for (const c of cellsOf(b)){ let arr = grid.get(c); if (!arr){ arr = []; grid.set(c, arr); } arr.push(b); } occupied.push(b); };
+  for (const g of active){ const x = SX(L.g[2 * g.a]), y = SY(L.g[2 * g.a + 1]); put([x - 7, y - 7, x + 7, y + 7]); }
+  if (S.show.labels || hasSel){
+    const items = active.filter(g => S.show.labels || g.a === sel || links.some(l => l.g === g))
+      .map(g => ({g, pri: g.a === sel ? 1e12 : g.own ? 1e10 : (links.some(l => l.g === g) ? 1e9 : radar ? 1e6 / (1e-4 + Math.hypot(L.g[2 * g.a], L.g[2 * g.a + 1])) : g.n)})).sort((p, q) => q.pri - p.pri);
+    ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const {g} of items){
+      const isSel = g.a === sel, font = isSel ? FONT_LABEL_SEL : FONT_LABEL;
+      const x = SX(L.g[2 * g.a]), y = SY(L.g[2 * g.a + 1]);
+      if (x < -40 || x > W + 40 || y < -20 || y > H + 20) continue;
+      const w = measure(ctx, font, g.name), h = isSel ? 16 : 14, r = isSel ? 16 : 10;
+      const cand = [[x + r, y - h / 2], [x - r - w, y - h / 2], [x - w / 2, y - r - h], [x - w / 2, y + r], [x + r - 2, y - r - h + 3], [x + r - 2, y + r - 3], [x - r - w + 2, y - r - h + 3], [x - r - w + 2, y + r - 3]];
+      let placed = null;
+      for (const [lx, ly] of cand){
+        const b = [lx - 1, ly - 1, lx + w + 1, ly + h + 1];
+        if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2) continue;
+        if (!hits(b)){ placed = [lx, ly, b]; break; }
+      }
+      if (!placed && isSel){ const lx = Math.min(Math.max(2, x + r), W - w - 2); placed = [lx, y - h / 2, [lx, y - h / 2, lx + w, y + h / 2]]; }
+      if (!placed) continue;
+      put(placed[2]);
+      ctx.font = font;
+      ctx.strokeStyle = T.surface; ctx.lineWidth = 3.5; ctx.strokeText(g.name, placed[0], placed[1] + h / 2);
+      ctx.fillStyle = hasSel && !isSel ? T.ink2 : T.ink; ctx.fillText(g.name, placed[0], placed[1] + h / 2);
+    }
+  }
+
+  // расстояния на линиях связей
+  if (links.length){
+    ctx.font = FONT_MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const x0 = SX(L.g[2 * sel]), y0 = SY(L.g[2 * sel + 1]);
+    for (const {g: h, d} of links){
+      const x1 = SX(L.g[2 * h.a]), y1 = SY(L.g[2 * h.a + 1]);
+      if (Math.hypot(x1 - x0, y1 - y0) < 60) continue;
+      const mx = x0 + (x1 - x0) * 0.55, my = y0 + (y1 - y0) * 0.55, t = fmt(d);
+      const w = measure(ctx, FONT_MONO, t) + 8;
+      ctx.fillStyle = T.surface; ctx.globalAlpha = 0.9; ctx.fillRect(mx - w / 2, my - 8, w, 16); ctx.globalAlpha = 1;
+      ctx.fillStyle = T.ink; ctx.fillText(t, mx, my);
+    }
+    ctx.textAlign = 'left';
+  }
+
+  // подсветка под курсором
+  if (hover){
+    let x, y, r, shape;
+    if (hover.type === 'g'){ const g = active[hover.a]; if (g){ x = SX(L.g[2 * hover.a]); y = SY(L.g[2 * hover.a + 1]); r = 11; shape = g.shape; } }
+    else { const a = sampleGroup[hover.i]; if (a >= 0){ x = SX(L.s[2 * hover.i]); y = SY(L.s[2 * hover.i + 1]); r = 6.5; shape = active[a].shape; } }
+    if (x !== undefined){ shapePath(ctx, shape, x, y, r); ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+
+  // масштабная линейка
+  if (!radar){
+  const sl = niceStep(110 / view.k), sp = sl * view.k, bx = 14, by = H - 40;
+  const stxt = `${sl.toFixed(decimalsFor(sl))} — расстояние G25`;
+  ctx.font = FONT_MONO;
+  const tw = measure(ctx, FONT_MONO, stxt);
+  ctx.fillStyle = T.surface; ctx.globalAlpha = 0.85; ctx.fillRect(bx - 6, by - 18, Math.max(sp, tw) + 12, 30); ctx.globalAlpha = 1;
+  ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by + 4); ctx.moveTo(bx, by); ctx.lineTo(bx + sp, by); ctx.moveTo(bx + sp, by - 4); ctx.lineTo(bx + sp, by + 4); ctx.stroke();
+  ctx.fillStyle = T.ink; ctx.textBaseline = 'bottom'; ctx.fillText(stxt, bx, by - 6);
+  // подписи осей
+  ctx.fillStyle = T.muted; ctx.textBaseline = 'bottom'; ctx.textAlign = 'right'; ctx.fillText(L.xl + ' →', W - 54, H - 18);
+  ctx.save(); ctx.translate(16, 46); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(L.yl + ' →', 0, 4); ctx.restore();
+  }
+  ctx.textAlign = 'left';
+}
+
+function hitTest(px, py){
+  if (!L) return null;
+  let best = null, bd = 13 * 13;
+  for (let a = 0; a < active.length; a++){ const dx = SX(L.g[2 * a]) - px, dy = SY(L.g[2 * a + 1]) - py, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = {type: 'g', a}; } }
+  if (best) return best;
+  if (!S.show.samples) return null;
+  bd = 7 * 7;
+  for (let i = 0; i < samples.length; i++){ if (sampleGroup[i] < 0) continue; const dx = SX(L.s[2 * i]) - px, dy = SY(L.s[2 * i + 1]) - py, d = dx * dx + dy * dy; if (d < bd){ bd = d; best = {type: 's', i}; } }
+  return best;
+}
+function showTip(el, wrap, px, py, html){
+  el.innerHTML = html; el.hidden = false;
+  const w = el.offsetWidth, h = el.offsetHeight, W = wrap.clientWidth, H = wrap.clientHeight;
+  let x = px + 14, y = py + 14;
+  if (x + w > W - 6) x = px - w - 14;
+  if (y + h > H - 6) y = py - h - 14;
+  el.style.left = Math.max(6, x) + (wrap.scrollLeft || 0) + 'px'; el.style.top = Math.max(6, y) + (wrap.scrollTop || 0) + 'px';
+}
+// для точки-среднего из базы (популяция или народ) — подпись «Среднее по N образцам…» вместо «1 образец»
+function avgNoteOf(g){
+  const one = g.n === 1 ? samples[g.used[0]] : null;
+  return one && one.base && /^среднее/.test(one.id) ? one.id[0].toUpperCase() + one.id.slice(1) : '';
+}
+function toSelected(v, g){
+  const sg = S.selected && groupByName.get(S.selected);
+  if (!sg || !sg.n || sg === g) return '';
+  return `<br><b>до ${esc(sg.name)}: <span class="mono">${fmt(dist(sg.c, v))}</span></b>`;
+}
+function tipFor(h){
+  if (h.type === 'g'){
+    const g = active[h.a], nn = nearestActive(g.c, g.a, 1)[0];
+    return `<b>${esc(g.name)}</b><br>${avgNoteOf(g) ? esc(avgNoteOf(g)) : `${g.n} ${plural(g.n, ['образец', 'образца', 'образцов'])} · разброс <span class="mono">${fmt(g.spread)}</span>`}` +
+      (nn ? `<br>ближе всех: ${esc(nn.g.name)} — <span class="mono">${fmt(nn.d)}</span>` : '') + toSelected(g.c, g);
+  }
+  const s = samples[h.i], g = active[sampleGroup[h.i]], nn = nearestActive(s.v, g.a, 1)[0];
+  return `<b>${esc(s.label)}</b><br>пул ${esc(g.name)} · до его центра <span class="mono">${fmt(dist(s.v, g.c))}</span>` +
+    (nn ? `<br>ближайший другой пул: ${esc(nn.g.name)} — <span class="mono">${fmt(nn.d)}</span>` : '') + toSelected(s.v, g);
+}
+
+// указатель: перетаскивание, щипок, наведение, клик
+const ptrs = new Map(); let drag = null, pinch = null, moved = false;
+const rel = (e) => { const r = mapCanvas.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+mapCanvas.addEventListener('pointerdown', (e) => {
+  mapCanvas.setPointerCapture(e.pointerId);
+  const p = rel(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 1){ drag = {x: p.x, y: p.y, cx: view.cx, cy: view.cy}; moved = false; }
+  else if (ptrs.size === 2){
+    const [a, b] = [...ptrs.values()];
+    pinch = {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, k: view.k, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, cx: view.cx, cy: view.cy};
+    drag = null; moved = true;
+  }
+});
+mapCanvas.addEventListener('pointermove', (e) => {
+  const p = rel(e);
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
+  if (pinch && ptrs.size === 2){
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const wx = pinch.cx + (pinch.mx - mapW / 2) / pinch.k, wy = pinch.cy - (pinch.my - mapH / 2) / pinch.k;
+    view.k = pinch.k * d / pinch.d;
+    view.cx = wx - (mx - mapW / 2) / view.k; view.cy = wy + (my - mapH / 2) / view.k;
+    drawMap(); return;
+  }
+  if (drag){
+    const dx = p.x - drag.x, dy = p.y - drag.y;
+    if (!moved && Math.hypot(dx, dy) > 4){ moved = true; mapCanvas.style.cursor = ''; mapCanvas.classList.add('grabbing'); $('tip').hidden = true; }
+    if (moved){ view.cx = drag.cx - dx / view.k; view.cy = drag.cy + dy / view.k; drawMap(); }
+    return;
+  }
+  const h = hitTest(p.x, p.y);
+  const same = (h && hover && h.type === hover.type && h.a === hover.a && h.i === hover.i) || (!h && !hover);
+  hover = h;
+  if (h){ showTip($('tip'), mapWrap, p.x, p.y, tipFor(h)); mapCanvas.style.cursor = 'pointer'; }
+  else { $('tip').hidden = true; mapCanvas.style.cursor = ''; }
+  if (!same) drawMap();
+});
+const endPtr = (e) => {
+  const wasClick = drag && !moved && ptrs.size === 1 && e.type === 'pointerup';
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (wasClick){
+    const p = rel(e), h = hitTest(p.x, p.y);
+    if (h) select(h.type === 'g' ? active[h.a].name : active[sampleGroup[h.i]].name);
+    else if (S.method !== 'radar') select(null);
+  }
+  if (!ptrs.size){ drag = null; mapCanvas.classList.remove('grabbing'); }
+};
+mapCanvas.addEventListener('pointerup', endPtr);
+mapCanvas.addEventListener('pointercancel', endPtr);
+mapCanvas.addEventListener('pointerleave', () => { if (!drag){ hover = null; $('tip').hidden = true; drawMap(); } });
+mapCanvas.addEventListener('wheel', (e) => { e.preventDefault(); const p = rel(e); zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018))); }, {passive: false});
+$('zoomIn').onclick = () => zoomAt(mapW / 2, mapH / 2, 1.4);
+$('zoomOut').onclick = () => zoomAt(mapW / 2, mapH / 2, 1 / 1.4);
+$('zoomFit').onclick = () => fitView();
+
+/* ---------- matrix view ---------- */
+const mxCanvas = $('mx'); let mxGeom = null;
+function drawMatrix(){
+  const wrap = $('mxWrap'), G = active.length;
+  if (!Dm || G < 2){
+    const ctx = sizeCanvas(mxCanvas, Math.max(200, wrap.clientWidth - 2), 120);
+    ctx.fillStyle = T.surface; ctx.fillRect(0, 0, wrap.clientWidth, 120);
+    ctx.fillStyle = T.ink2; ctx.font = '14px "IBM Plex Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(G > BIG ? 'Слишком много групп для матрицы — выберите пулы крупнее.' : 'Для матрицы нужно хотя бы две группы.', wrap.clientWidth / 2, 60);
+    mxGeom = null; $('rampRange').textContent = ''; return;
+  }
+  const order = leafOrder();
+  const avail = Math.max(260, wrap.clientWidth - 16);
+  const probe = mxCanvas.getContext('2d');
+  let lw = 0; for (const g of active) lw = Math.max(lw, measure(probe, FONT_LABEL, g.name));
+  lw = Math.min(220, Math.ceil(lw) + 12);
+  let cell = Math.floor((avail - lw) / G); cell = Math.max(2, Math.min(28, cell));
+  const showLabels = cell >= 11;
+  const left = showLabels ? lw : 6, top = showLabels ? lw : 6;
+  const W = left + G * cell + 10, H = top + G * cell + 10;
+  const ctx = sizeCanvas(mxCanvas, W, H);
+  ctx.fillStyle = T.surface; ctx.fillRect(0, 0, W, H);
+  let mn = Infinity, mx = 0;
+  for (let i = 0; i < G; i++) for (let j = i + 1; j < G; j++){ const d = Dm[i * G + j]; if (d < mn) mn = d; if (d > mx) mx = d; }
+  const span = (mx - mn) || 1, gap = cell >= 8 ? 1 : 0;
+  const sel = selIndex();
+  for (let r = 0; r < G; r++){
+    const i = order[r];
+    for (let c = 0; c < G; c++){
+      const j = order[c];
+      ctx.fillStyle = i === j ? T.grid : rampColor(1 - (Dm[i * G + j] - mn) / span);
+      ctx.fillRect(left + c * cell, top + r * cell, cell - gap, cell - gap);
+    }
+  }
+  if (sel >= 0){
+    const r = order.indexOf(sel);
+    ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5;
+    ctx.strokeRect(left - 0.5, top + r * cell - 0.5, G * cell, cell); ctx.strokeRect(left + r * cell - 0.5, top - 0.5, cell, G * cell);
+  }
+  if (showLabels){
+    ctx.font = FONT_LABEL; ctx.fillStyle = T.ink; ctx.textBaseline = 'middle';
+    order.forEach((a, r) => {
+      ctx.textAlign = 'right'; ctx.fillStyle = a === sel ? T.ink : T.ink2;
+      ctx.fillText(active[a].name, left - 6, top + r * cell + cell / 2);
+      ctx.save(); ctx.translate(left + r * cell + cell / 2, top - 6); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left';
+      ctx.fillText(active[a].name, 0, 0); ctx.restore();
+    });
+  }
+  mxGeom = {order, left, top, cell, G};
+  $('rampRange').textContent = `${fmt(mn)} … ${fmt(mx)}`;
+}
+mxCanvas.addEventListener('mousemove', (e) => {
+  if (!mxGeom) return;
+  const r = mxCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const c = Math.floor((x - mxGeom.left) / mxGeom.cell), rr = Math.floor((y - mxGeom.top) / mxGeom.cell);
+  const tip = $('mxTip');
+  if (c < 0 || rr < 0 || c >= mxGeom.G || rr >= mxGeom.G){ tip.hidden = true; return; }
+  const i = mxGeom.order[rr], j = mxGeom.order[c];
+  const wrap = $('mxWrap'), wr = wrap.getBoundingClientRect();
+  showTip(tip, wrap, e.clientX - wr.left, e.clientY - wr.top,
+    i === j ? `<b>${esc(active[i].name)}</b>` : `<b>${esc(active[i].name)}</b> ↔ <b>${esc(active[j].name)}</b><br><span class="mono">${fmt(Dm[i * mxGeom.G + j], 5)}</span>`);
+});
+mxCanvas.addEventListener('mouseleave', () => { $('mxTip').hidden = true; });
+mxCanvas.addEventListener('click', (e) => {
+  if (!mxGeom) return;
+  const r = mxCanvas.getBoundingClientRect();
+  const rr = Math.floor((e.clientY - r.top - mxGeom.top) / mxGeom.cell);
+  const c = Math.floor((e.clientX - r.left - mxGeom.left) / mxGeom.cell);
+  const k = rr >= 0 && rr < mxGeom.G ? rr : (c >= 0 && c < mxGeom.G ? c : -1);
+  if (k >= 0) select(active[mxGeom.order[k]].name);
+});
+
+/* ---------- tree view ---------- */
+function drawTree(){
+  const box = $('treeBox'), G = active.length;
+  if (G < 2 || !Dm){ box.innerHTML = '<p class="empty-note">Для дерева нужно хотя бы две группы.</p>'; return; }
+  const root = getTree();
+  if (!root){ box.innerHTML = '<p class="empty-note">Слишком много групп для дерева (больше 900). Соберите пулы крупнее.</p>'; return; }
+  const leaves = []; const walk = (n) => { if (n.leaf) leaves.push(n); else { walk(n.l); walk(n.r); } }; walk(root);
+  const probe = mxCanvas.getContext('2d');
+  let lw = 0; for (const g of active) lw = Math.max(lw, measure(probe, FONT_LABEL, g.name));
+  const rowH = 21, top = 14, left = 18;
+  const W = Math.max(420, box.clientWidth - 4);
+  const labelW = Math.min(280, Math.ceil(lw) + 30);
+  const plotW = Math.max(140, W - left - labelW);
+  const H = top + leaves.length * rowH + 52;
+  const maxH = root.h || 1;
+  const X = (h) => left + plotW * (1 - h / maxH);
+  leaves.forEach((n, i) => { n.y = top + i * rowH + rowH / 2; });
+  const setY = (n) => { if (!n.leaf){ setY(n.l); setY(n.r); n.y = (n.l.y + n.r.y) / 2; } }; setY(root);
+  let path = '';
+  const draw = (n) => { if (n.leaf) return; const x = X(n.h);
+    path += `M${x.toFixed(1)},${n.l.y.toFixed(1)}V${n.r.y.toFixed(1)}M${x.toFixed(1)},${n.l.y.toFixed(1)}H${X(n.l.h).toFixed(1)}M${x.toFixed(1)},${n.r.y.toFixed(1)}H${X(n.r.h).toFixed(1)}`;
+    draw(n.l); draw(n.r); };
+  draw(root);
+  const sel = selIndex();
+  const shp = {circle: (x, y) => `<circle cx="${x}" cy="${y}" r="5"/>`, square: (x, y) => `<rect x="${x - 4.4}" y="${y - 4.4}" width="8.8" height="8.8"/>`,
+    triangle: (x, y) => `<path d="M${x} ${y - 5.6}L${x + 5.4} ${y + 4}H${x - 5.4}Z"/>`, 'tri-down': (x, y) => `<path d="M${x} ${y + 5.6}L${x + 5.4} ${y - 4}H${x - 5.4}Z"/>`,
+    diamond: (x, y) => `<path d="M${x} ${y - 6}L${x + 5.2} ${y}L${x} ${y + 6}L${x - 5.2} ${y}Z"/>`, star: (x, y) => `<path d="${starD(x, y + 0.5, 7)}"/>`};
+  let leafSvg = '';
+  const x0 = X(0);
+  for (const n of leaves){
+    const g = active[n.a], c = `var(--s${g.ci + 1})`;
+    const st = g.hollow ? `style="fill:var(--surface);stroke:${c};stroke-width:2"` : `style="fill:${c}"`;
+    leafSvg += `<g class="leaf" data-g="${esc(g.name)}" role="button" tabindex="0" aria-label="${esc(g.name)}"><rect x="${x0}" y="${n.y - rowH / 2}" width="${labelW}" height="${rowH}" fill="transparent"/><g ${st}>${shp[g.shape](x0 + 9, n.y)}</g><text x="${x0 + 20}" y="${n.y}" dominant-baseline="central"${n.a === sel ? ' font-weight="700"' : ''}>${esc(g.name)}</text></g>`;
+  }
+  const ay = top + leaves.length * rowH + 10, st = niceStep(maxH / 5);
+  let axis = `<path d="M${left},${ay}H${x0}" style="stroke:var(--line-strong);fill:none"/>`;
+  for (let h = 0; h <= maxH + 1e-12; h += st){ const x = X(h); axis += `<path d="M${x.toFixed(1)},${ay}v5" style="stroke:var(--line-strong)"/><text x="${x.toFixed(1)}" y="${ay + 18}" text-anchor="middle">${h.toFixed(decimalsFor(st))}</text>`; }
+  axis += `<text x="${left}" y="${ay + 36}">среднее расстояние между ветвями</text>`;
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Дерево сходства групп"><path d="${path}" style="fill:none;stroke:var(--ink-2);stroke-width:1.3"/>${leafSvg}<g class="axis">${axis}</g></svg>`;
+}
+$('treeBox').addEventListener('click', (e) => { const el = e.target.closest('[data-g]'); if (el) select(el.dataset.g); });
+$('treeBox').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest('[data-g]'); if (el){ e.preventDefault(); select(el.dataset.g); } });
+
+/* ---------- side panels ---------- */
+function renderStats(){
+  const N = samples.length, G = active.length, GA = groupsAll.length;
+  $('stats').innerHTML = N ? `${fmtInt(N)} ${plural(N, ['образец', 'образца', 'образцов'])} · ${G}${G !== GA ? ' из ' + GA : ''} ${G !== GA ? plural(GA, ['группы', 'групп', 'групп']) : plural(GA, ['группа', 'группы', 'групп'])} · ${dims} ${dims === 25 ? 'PC' : plural(dims, ['измерение', 'измерения', 'измерений'])}${own.length ? ` · своих ${own.length}` : ''}${S.base.pops.length && S.base.mode !== 'ind' ? (S.base.mode === 'eth' ? ' · база: по народам' : ' · база: средние') : ''}` : 'нет данных';
+  $('groupCount').textContent = GA ? `${G}/${GA}` : '';
+  const isStarter = !own.length && S.base.pops.length === STARTER.length && STARTER.every(n => S.base.pops.includes(n));
+  $('startBanner').hidden = S.bannerOff || !isStarter || BASE.status !== 'ready';
+}
+function renderParseStatus(){
+  const el = $('parseStatus');
+  if (!own.length && !parseErrors.length && !baseNote){ el.innerHTML = ''; return; }
+  let html = (own.length || parseErrors.length) ? `Прочитано своих строк: ${fmtInt(own.length)}` : '';
+  if (own.length && ownDims !== 25) html += ` · <b>${ownDims}</b> чисел в строке (у G25 обычно 25)`;
+  if (baseNote) html += (html ? '<br>' : '') + esc(baseNote);
+  if (parseErrors.length){
+    html += ` · пропущено ${parseErrors.length}<details><summary>Какие строки пропущены</summary><ul>` +
+      parseErrors.slice(0, 40).map(e => `<li>строка ${e.line}: ${esc(e.why)} — ${esc(e.text)}</li>`).join('') +
+      (parseErrors.length > 40 ? `<li>…и ещё ${parseErrors.length - 40}</li>` : '') + '</ul></details>';
+  }
+  el.innerHTML = html;
+}
+function renderGroupList(){
+  const q = $('groupSearch').value.trim().toLowerCase(), hidden = new Set(S.hidden);
+  const list = groupsAll.filter(g => !q || g.name.toLowerCase().includes(q));
+  $('groupList').innerHTML = list.length ? list.map(g => `<li data-name="${esc(g.name)}" aria-selected="${g.name === S.selected}" class="${g.a < 0 ? 'off' : ''}">
+    <input type="checkbox" class="vis" ${hidden.has(g.name) ? '' : 'checked'} ${g.n ? '' : 'disabled'} aria-label="Учитывать ${esc(g.name)}">
+    ${swatch(g)}
+    <button type="button" class="gname">${esc(g.name)}${g.own ? '<span class="tag">свои</span>' : ''}${g.keys.size > 1 ? `<span class="tag">${g.keys.size} в пуле</span>` : ''}</button>
+    <span class="n">${g.n}${g.n !== g.members.length ? '/' + g.members.length : ''}</span></li>`).join('')
+    : `<li class="none">${groupsAll.length ? 'Ничего не найдено' : 'Групп пока нет'}</li>`;
+}
+function renderSelected(){
+  const el = $('selBody'), g = S.selected ? groupByName.get(S.selected) : null;
+  if (!g){
+    el.innerHTML = `<h2>Выбранная группа</h2><p class="hint">Выберите группу на карте или в списке, чтобы увидеть её ближайших соседей во всех ${dims || 25} измерениях</p>`;
+    return;
+  }
+  const nExcl = g.members.length - g.n;
+  let html = `<div class="selhead">${swatch(g, 18)}<h3>${esc(g.name)}</h3><button type="button" class="ghost icon" data-act="close" aria-label="Снять выбор" title="Снять выбор"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <p class="meta">${avgNoteOf(g) ? `${esc(avgNoteOf(g))}<br>` : ''}${g.n} ${plural(g.n, ['образец', 'образца', 'образцов'])} в пуле${nExcl ?`, ${nExcl} исключено` : ''}${g.n ? ` · разброс <span class="mono">${fmt(g.spread)}</span>` : ''}${g.keys.size > 1 ? `<br>Объединено: ${[...g.keys].map(esc).join(', ')}` : ''}</p>`;
+  if (g.n && g.a < 0) html += `<p class="note">Группа скрыта и не участвует в карте. <button type="button" data-act="unhide">Включить</button></p>`;
+  html += `<form class="rename" id="renameForm"><label for="renameInput">Название пула</label>
+    <div class="row"><input type="text" id="renameInput" value="${esc(g.name)}" autocomplete="off"><button type="submit">Сохранить</button></div>
+    <span class="hint">Впишите имя другой группы, чтобы объединить их в один пул.${g.renamed ? ' <button type="button" class="ghost" data-act="split" style="min-height:24px;padding:2px 6px;font-size:12px">Разделить обратно</button>' : ''}</span></form>`;
+  if (g.n && active.length > (g.a >= 0 ? 1 : 0)){
+    html += `<div class="seg" role="group" aria-label="Что показывать"><button type="button" data-near="groups" aria-pressed="${S.nearMode === 'groups'}">Ближайшие группы</button><button type="button" data-near="samples" aria-pressed="${S.nearMode === 'samples'}">Ближайшие образцы</button></div>`;
+    if (S.nearMode === 'groups'){
+      const near = nearestActive(g.c, g.a, 25), mx = near.length ? near[near.length - 1].d : 1;
+      html += `<ol class="near">` + near.map(({g: h, d}) => `<li data-name="${esc(h.name)}" title="Выбрать ${esc(h.name)}">${swatch(h)}<span class="nm">${esc(h.name)}</span><span class="bar"><i style="width:${Math.max(2, d / mx * 100).toFixed(1)}%"></i></span><span class="d">${fmt(d)}</span></li>`).join('') + `</ol>`;
+    } else {
+      const own = new Set(g.members), arr = [];
+      for (let i = 0; i < samples.length; i++){ if (sampleGroup[i] < 0 || own.has(i)) continue; arr.push({i, d: dist(samples[i].v, g.c)}); }
+      arr.sort((x, y) => x.d - y.d);
+      html += `<ol class="near samples">` + arr.slice(0, 30).map(({i, d}) => { const s = samples[i]; return `<li data-name="${esc(active[sampleGroup[i]].name)}"><span class="nm">${esc(s.label)}<small>пул ${esc(active[sampleGroup[i]].name)}</small></span><span class="d">${fmt(d)}</span></li>`; }).join('') + `</ol>`;
+    }
+    html += `<div class="row small"><button type="button" data-act="copyNear">Копировать список</button></div>`;
+  }
+  // образцы пула
+  const rows = g.members.map(i => ({i, d: dist(samples[i].v, g.c)})).sort((x, y) => y.d - x.d);
+  const usedD = rows.filter(r => !S.excluded.includes(samples[r.i].uid)).map(r => r.d).sort((x, y) => x - y);
+  const med = usedD.length ? usedD[Math.floor(usedD.length / 2)] : 0;
+  const excl = new Set(S.excluded);
+  html += `<details class="members"${g.members.length <= 12 ? ' open' : ''}><summary>Образцы в пуле (${g.members.length}) — снимите галочку, чтобы исключить выброс</summary><ul class="mlist">` +
+    rows.slice(0, 400).map(({i, d}) => { const s = samples[i], off = excl.has(s.uid), out = !off && g.n >= 4 && d > 2.5 * med;
+      return `<li class="${off ? 'out' : ''}"><input type="checkbox" id="m_${i}" data-uid="${esc(s.uid)}" ${off ? '' : 'checked'}><label for="m_${i}">${esc(s.id || s.label)}${s.pop !== g.name ? ` <span class="muted">${esc(s.pop)}</span>` : ''}</label>${out ? '<span class="flag" title="Далеко от центра пула: больше 2,5 медианы">выброс?</span>' : '<span></span>'}<span class="d">${fmt(d)}</span></li>`; }).join('') +
+    (rows.length > 400 ? `<li><span></span><span class="muted">…ещё ${rows.length - 400}</span></li>` : '') + `</ul></details>`;
+  el.innerHTML = html;
+}
+function renderFit(){
+  const cur = S.method;
+  const rows = [
+    ['mds', 'MDS', fits.mds, mds ? null : (Dm ? 'считается…' : '—')],
+    ['pca', `PCA, оси 1–2`, fits.pca, null],
+    ['raw', `PC${S.axX + 1} / PC${S.axY + 1} как в Vahaduo`, fits.raw, null],
+  ];
+  $('fitTable').innerHTML = `<thead><tr><th>Метод</th><th>Оценка</th><th class="num">stress</th><th class="num">r</th></tr></thead><tbody>` +
+    rows.map(([k, name, f, alt]) => { const s = f && statusOf(f.stress);
+      return `<tr class="${k === cur ? 'cur' : ''}"><td>${name}${k === cur ? ' <span class="muted">· сейчас</span>' : ''}</td><td>${s ? `<span class="status-ico">${statusIcon(s.k)}${s.t}</span>` : `<span class="muted">${alt || (active.length < 3 ? 'нужно 3+ группы' : '—')}</span>`}</td><td class="num">${f ? fmt(f.stress, 3) : ''}</td><td class="num">${f ? fmt(f.r, 3) : ''}</td></tr>`; }).join('') + '</tbody>';
+  const f = cur === 'mds' ? fits.mds : fits[cur];
+  const s = f && statusOf(f.stress);
+  $('fitChip').innerHTML = s ? `${statusIcon(s.k)}Точность: ${s.t} · stress <span class="mono">${fmt(f.stress, 3)}</span>` : (cur === 'mds' && Dm && !mds ? 'Считаю MDS…' : active.length > BIG ? 'Слишком много групп для оценки' : 'Точность: нужно 3+ группы');
+  const notes = {
+    mds: 'MDS расставляет центры пулов так, чтобы расстояния на плоскости были максимально близки к настоящим 25-мерным. Облака образцов вокруг центра показаны в осях PCA. Масштабная линейка в единицах G25. Колесо мыши приближает, «Пересчитать по кадру» перестраивает карту только для видимых групп, а «Радар» показывает точные расстояния от одной группы.',
+    pca: `PCA, пересчитанный по центрам загруженных групп: две оси с наибольшим разбросом (${pca ? pct(pca.explained[0]) + ' + ' + pct(pca.explained[1]) : '—'} дисперсии). Остальные измерения скрыты, поэтому далёкие группы могут оказаться рядом.`,
+    raw: `Две исходные колонки координат — PC${S.axX + 1} и PC${S.axY + 1}. Так рисует Vahaduo: ${Math.max(0, dims - 2)} из ${dims} измерений не видны, и близость на картинке часто обманчива.`
+  };
+  if (cur === 'radar'){
+    const c = S.selected && groupByName.get(S.selected);
+    $('fitChip').innerHTML = `${statusIcon('good')}Расстояния от центра точные`;
+    $('methodNote').textContent = `Радар: в центре ${c ? c.name : 'выбранная группа'}. Каждая группа стоит на настоящем 25-мерном расстоянии от неё, сверяйтесь с подписанными кольцами${S.radarScale === 'lin' ? '' : ' (шкала √ раздвигает ближних соседей)'}. Направление взято с карты MDS, а расстояния между остальными группами здесь не сохраняются. Сначала в кадре ${RADAR_FIT} ближайших групп, отдалите колесом мыши, чтобы увидеть всех. Нажмите на любую группу, чтобы поставить её в центр.`;
+  } else $('methodNote').textContent = notes[cur];
+  drawShepard();
+}
+function drawShepard(){
+  const cv = $('shep'), w = cv.clientWidth || 300, h = 200;
+  const ctx = sizeCanvas(cv, w, h);
+  ctx.fillStyle = T.surface; ctx.fillRect(0, 0, w, h);
+  const G = active.length;
+  const g = (S.method === 'mds' || S.method === 'radar') ? (mds && mds.g) : S.method === 'pca' ? (pca && pca.g) : (Dm ? rawCentroids() : null);
+  ctx.font = FONT_MONO; ctx.fillStyle = T.muted;
+  if (!Dm || G < 3 || !g){ ctx.textAlign = 'center'; ctx.fillText(G < 3 ? 'нужно 3+ группы' : 'считается…', w / 2, h / 2); return; }
+  const padL = 40, padB = 30, padT = 8, padR = 8, pw = w - padL - padR, ph = h - padT - padB;
+  let mt = 0, md = 0;
+  const pairs = [];
+  const total = G * (G - 1) / 2, keep = Math.min(1, 6000 / total), rnd = mulberry32(5);
+  const sel = selIndex();
+  for (let i = 0; i < G; i++) for (let j = i + 1; j < G; j++){
+    const isSel = i === sel || j === sel;
+    if (!isSel && keep < 1 && rnd() > keep) continue;
+    const t = Dm[i * G + j], d = Math.hypot(g[2 * i] - g[2 * j], g[2 * i + 1] - g[2 * j + 1]);
+    if (t > mt) mt = t; if (d > md) md = d;
+    pairs.push([t, d, isSel]);
+  }
+  const m = Math.max(mt, md) * 1.04 || 1;
+  const X = (v) => padL + v / m * pw, Y = (v) => padT + ph - v / m * ph;
+  const st = niceStep(m / 4), dec = decimalsFor(st);
+  ctx.strokeStyle = T.grid; ctx.lineWidth = 1; ctx.beginPath();
+  for (let v = 0; v <= m; v += st){ ctx.moveTo(Math.round(X(v)) + .5, padT); ctx.lineTo(Math.round(X(v)) + .5, padT + ph); ctx.moveTo(padL, Math.round(Y(v)) + .5); ctx.lineTo(padL + pw, Math.round(Y(v)) + .5); }
+  ctx.stroke();
+  ctx.fillStyle = T.muted; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let v = 0; v <= m; v += st) ctx.fillText(v.toFixed(dec), X(v), padT + ph + 4);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = 0; v <= m; v += st) ctx.fillText(v.toFixed(dec), padL - 4, Y(v));
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('настоящее →', padL + pw, h - 1);
+  ctx.save(); ctx.translate(10, padT); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('на карте →', 0, 0); ctx.restore();
+  ctx.strokeStyle = T.lineStrong; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(m), Y(m)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = T.ink2; ctx.globalAlpha = 0.35;
+  for (const [t, d, s] of pairs) if (!s){ ctx.beginPath(); ctx.arc(X(t), Y(d), 2, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (sel >= 0){
+    const gg = active[sel];
+    for (const [t, d, s] of pairs) if (s){ shapePath(ctx, gg.shape, X(t), Y(d), 4); ctx.fillStyle = T.surface; ctx.fill(); shapePath(ctx, gg.shape, X(t), Y(d), 3.2); ctx.fillStyle = T.s[gg.ci]; ctx.fill(); }
+  }
+}
+
+/* ---------- actions ---------- */
+function renderAll(){
+  renderStats(); renderParseStatus(); renderGroupList(); renderSelected(); renderLegend(); renderFit(); renderViews();
+}
+function renderLegend(){
+  const el = $('regionLegend');
+  if (!S.regionColors || !groupsAll.length){ el.hidden = true; el.innerHTML = ''; return; }
+  const by = new Map();
+  for (const g of groupsAll){ let r = by.get(g.region); if (!r){ r = {on: 0}; by.set(g.region, r); } if (g.a >= 0) r.on++; }
+  el.innerHTML = ['own', ...REGION_ORDER, 'other'].filter(r => by.has(r)).map(r => {
+    const st = REGION_STYLE[r], on = by.get(r).on;
+    return `<button type="button" class="rchip" data-region="${r}" aria-pressed="${on > 0}" title="${on > 0 ? 'Скрыть' : 'Показать'}: ${esc(regionName(r))}">${swatch({ci: st.c, shape: st.shape, hollow: !!st.hollow})}${esc(regionName(r))}<span class="n">${on}</span></button>`;
+  }).join('');
+  el.hidden = false;
+}
+function renderViews(){
+  if (S.tab === 'map') drawMap();
+  else if (S.tab === 'matrix') drawMatrix();
+  else drawTree();
+}
+function afterData(refit = true){
+  buildLayout(); renderAll(); if (refit) fitView(); save();
+}
+function build(text){
+  builtText = text;
+  const r = parseInput(text);
+  own = r.samples; ownDims = r.dims; parseErrors = r.errors;
+  for (const smp of own) smp.own = true;
+  compose();
+}
+function compose(refit = true){
+  baseNote = '';
+  let base = [];
+  if (BASE.status === 'ready' && S.base.pops.length){
+    if (own.length && ownDims !== 25) baseNote = `В ваших строках ${ownDims} чисел, а в базе 25, поэтому база сейчас не показана.`;
+    else base = baseSelection();
+  }
+  samples = own.concat(base);
+  dims = own.length ? ownDims : (base.length ? 25 : 0);
+  if (dims){
+    if (!(S.axX >= 0 && S.axX < dims)) S.axX = 0;
+    if (!(S.axY >= 0 && S.axY < dims)) S.axY = Math.min(1, dims - 1);
+  }
+  fillAxisSelects();
+  regroup();
+  if (S.selected && !groupByName.has(S.selected)) S.selected = null;
+  afterData(refit);
+}
+function select(name){
+  S.selected = name;
+  hover = null; $('tip').hidden = true;
+  if (S.method === 'radar'){ buildLayout(); fitView(); }
+  renderGroupList(); renderSelected(); renderFit(); renderViews(); save();
+}
+function setHidden(names, hide){
+  const set = new Set(S.hidden);
+  for (const n of names) hide ? set.add(n) : set.delete(n);
+  S.hidden = [...set];
+  regroup(); afterData();
+}
+function fillAxisSelects(){
+  const opts = Array.from({length: dims}, (_, k) => `<option value="${k}">PC${k + 1}</option>`).join('');
+  $('axX').innerHTML = opts; $('axY').innerHTML = opts;
+  $('axX').value = String(S.axX); $('axY').value = String(S.axY);
+}
+function setMethod(m){
+  S.method = m;
+  document.querySelectorAll('#methodSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  $('axisPick').hidden = m !== 'raw';
+  $('radarPick').hidden = m !== 'radar';
+  setBusy((m === 'mds' || m === 'radar') && Dm && !mds, 0);
+  buildLayout(); renderGroupList(); renderSelected(); renderFit(); fitView(); save();
+}
+function setTab(t){
+  S.tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  $('view-map').hidden = t !== 'map'; $('view-matrix').hidden = t !== 'matrix'; $('view-tree').hidden = t !== 'tree';
+  if (t === 'map'){ resizeMap(); setBusy((S.method === 'mds' || S.method === 'radar') && Dm && !mds, 0); }
+  renderViews(); save();
+}
+async function copyText(text, btn){
+  try {
+    await navigator.clipboard.writeText(text);
+    if (btn){ const old = btn.textContent; btn.textContent = 'Скопировано'; setTimeout(() => { btn.textContent = old; }, 1400); }
+  } catch (e) {
+    $('copyText').value = text; $('copyBox').hidden = false; $('copyText').focus(); $('copyText').select();
+  }
+}
+const csvName = (s) => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+function matrixCSV(){
+  if (!Dm) return '';
+  const order = leafOrder(), G = active.length;
+  const head = [''].concat(order.map(a => csvName(active[a].name))).join(',');
+  return head + '\n' + order.map(i => [csvName(active[i].name)].concat(order.map(j => (i === j ? 0 : Dm[i * G + j]).toFixed(6))).join(',')).join('\n');
+}
+
+/* ---------- wiring ---------- */
+$('btnBuild').onclick = () => build($('input').value);
+$('btnClear').onclick = () => { $('input').value = ''; build(''); $('input').focus(); };
+$('bannerOk').onclick = () => { S.bannerOff = true; $('startBanner').hidden = true; save(); };
+function readFiles(files){
+  const list = [...files]; if (!list.length) return;
+  Promise.all(list.map(f => f.text())).then(texts => {
+    const cur = $('input').value.replace(/\s+$/, '');
+    const add = texts.join('\n');
+    $('input').value = cur ? cur + '\n' + add : add;
+    build($('input').value);
+  });
+}
+$('file').onchange = (e) => { readFiles(e.target.files); e.target.value = ''; };
+const dataSec = $('dataSec');
+dataSec.addEventListener('dragover', (e) => { e.preventDefault(); dataSec.classList.add('drop'); });
+dataSec.addEventListener('dragleave', (e) => { if (!dataSec.contains(e.relatedTarget)) dataSec.classList.remove('drop'); });
+dataSec.addEventListener('drop', (e) => { e.preventDefault(); dataSec.classList.remove('drop'); if (e.dataTransfer.files.length) readFiles(e.dataTransfer.files); });
+$('input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); build($('input').value); } });
+$('groupMode').onchange = (e) => { S.groupMode = e.target.value; S.selected = null; regroup(); afterData(); };
+$('groupSearch').oninput = renderGroupList;
+$('showAll').onclick = () => { S.hidden = []; regroup(); afterData(); };
+$('hideAll').onclick = () => { S.hidden = groupsAll.map(g => g.name); regroup(); afterData(); };
+$('resetRenames').onclick = () => { S.renames = {}; S.selected = null; regroup(); afterData(); };
+$('groupList').addEventListener('change', (e) => { const cb = e.target.closest('input.vis'); if (!cb) return; setHidden([cb.closest('li').dataset.name], !cb.checked); });
+$('groupList').addEventListener('click', (e) => { if (e.target.closest('input')) return; const li = e.target.closest('li[data-name]'); if (li) select(li.dataset.name); });
+document.querySelectorAll('#methodSeg button').forEach(b => { b.onclick = () => setMethod(b.dataset.m); });
+function setRadarButtons(){ document.querySelectorAll('#radarSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rs === S.radarScale))); }
+document.querySelectorAll('#radarSeg button').forEach(b => { b.onclick = () => { S.radarScale = b.dataset.rs; setRadarButtons(); buildLayout(); renderFit(); fitView(); save(); }; });
+let toastT = 0, undoHidden = null;
+function showToast(text, undo){
+  $('toastText').textContent = text; $('toastUndo').hidden = !undo; $('mapToast').hidden = false;
+  undoHidden = undo || null;
+  clearTimeout(toastT); toastT = setTimeout(() => { $('mapToast').hidden = true; }, 9000);
+}
+$('toastUndo').onclick = () => { if (undoHidden){ S.hidden = undoHidden; undoHidden = null; regroup(); afterData(); } $('mapToast').hidden = true; };
+$('focusView').onclick = () => {
+  if (!L) return;
+  const inView = active.filter(g => { const x = SX(L.g[2 * g.a]), y = SY(L.g[2 * g.a + 1]); return x >= 0 && x <= mapW && y >= 0 && y <= mapH; });
+  if (inView.length === active.length){ showToast('В кадре и так все группы. Приблизьте нужную область колесом мыши или кнопкой «+», потом нажмите ещё раз.'); return; }
+  if (inView.length < 2){ showToast('В кадре меньше двух групп. Отдалите карту и попробуйте снова.'); return; }
+  const prev = S.hidden.slice(), keep = new Set(inView.map(g => g.name));
+  S.hidden = [...new Set(S.hidden.concat(active.filter(g => !keep.has(g.name)).map(g => g.name)))];
+  regroup(); afterData();
+  showToast(`Карта пересчитана для ${inView.length} ${plural(inView.length, ['группы', 'групп', 'групп'])} в кадре, остальные скрыты.`, prev);
+};
+document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
+$('axX').onchange = (e) => { S.axX = +e.target.value; fits.raw = fidelity(rawCentroids()); buildLayout(); renderFit(); fitView(); save(); };
+$('axY').onchange = (e) => { S.axY = +e.target.value; fits.raw = fidelity(rawCentroids()); buildLayout(); renderFit(); fitView(); save(); };
+const opt = (id, key) => { $(id).checked = S.show[key]; $(id).onchange = (e) => { S.show[key] = e.target.checked; if (key === 'samples' || key === 'labels') fitView(); else drawMap(); save(); }; };
+$('optRegionColors').onchange = (e) => {
+  S.regionColors = e.target.checked; applyGroupStyles();
+  renderGroupList(); renderSelected(); renderLegend(); drawShepard(); renderViews(); save();
+};
+$('regionLegend').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-region]'); if (!b) return;
+  setHidden(groupsAll.filter(g => g.region === b.dataset.region).map(g => g.name), b.getAttribute('aria-pressed') === 'true');
+});
+$('flipX').onclick =() => { S.flipX = !S.flipX; buildLayout(); fitView(); save(); };
+$('flipY').onclick = () => { S.flipY = !S.flipY; buildLayout(); fitView(); save(); };
+$('copyPools').onclick = (e) => copyText(active.map(g => `${csvName(g.name)},${Array.from(g.c, x => x.toFixed(6)).join(',')}`).join('\n'), e.currentTarget);
+$('copyMatrix').onclick = (e) => copyText(matrixCSV(), e.currentTarget);
+$('copyMatrix2').onclick = (e) => copyText(matrixCSV(), e.currentTarget);
+$('copyClose').onclick = () => { $('copyBox').hidden = true; };
+$('copyBox').addEventListener('click', (e) => { if (e.target === $('copyBox')) $('copyBox').hidden = true; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('copyBox').hidden) $('copyBox').hidden = true; });
+
+const selBody = $('selBody');
+selBody.addEventListener('click', (e) => {
+  const near = e.target.closest('[data-near]');
+  if (near){ S.nearMode = near.dataset.near; renderSelected(); save(); return; }
+  const li = e.target.closest('.near li[data-name]');
+  if (li){ select(li.dataset.name); return; }
+  const act = e.target.closest('[data-act]'); if (!act) return;
+  const g = groupByName.get(S.selected);
+  if (act.dataset.act === 'close') select(null);
+  else if (act.dataset.act === 'unhide' && g) setHidden([g.name], false);
+  else if (act.dataset.act === 'split' && g){ for (const k of g.keys) delete S.renames[k]; const first = [...g.keys][0]; S.selected = first; regroup(); afterData(false); }
+  else if (act.dataset.act === 'copyNear' && g){
+    let text;
+    if (S.nearMode === 'groups') text = nearestActive(g.c, g.a).map(({g: h, d}) => `${h.name}\t${d.toFixed(6)}`).join('\n');
+    else { const own = new Set(g.members), arr = []; for (let i = 0; i < samples.length; i++){ if (sampleGroup[i] < 0 || own.has(i)) continue; arr.push([samples[i].label, dist(samples[i].v, g.c)]); } arr.sort((x, y) => x[1] - y[1]); text = arr.slice(0, 200).map(([l, d]) => `${l}\t${d.toFixed(6)}`).join('\n'); }
+    copyText(`Расстояния от ${g.name}\n` + text, act);
+  }
+});
+selBody.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const g = groupByName.get(S.selected); if (!g) return;
+  const nn = $('renameInput').value.trim();
+  if (!nn || nn === g.name) return;
+  for (const k of g.keys){ if (nn === k) delete S.renames[k]; else S.renames[k] = nn; }
+  if (S.hidden.includes(g.name)) S.hidden = S.hidden.filter(x => x !== g.name);
+  S.selected = nn; regroup(); afterData();
+});
+selBody.addEventListener('change', (e) => {
+  const cb = e.target.closest('input[data-uid]'); if (!cb) return;
+  const set = new Set(S.excluded);
+  cb.checked ? set.delete(cb.dataset.uid) : set.add(cb.dataset.uid);
+  S.excluded = [...set];
+  regroup(); afterData(false);
+});
+
+// база Global25: в режиме «Народы» список и карта работают с народами, иначе — с популяциями
+const baseItems = () => S.base.mode === 'eth' ? BASE.peoples : BASE.pops;
+const itemByName = (n) => S.base.mode === 'eth' ? BASE.peopleByName.get(n) : BASE.byName.get(n);
+const itemPops = (it) => it.pops ? it.pops.map(p => p.name) : [it.name];
+const itemOn = (it, sel) => it.pops ? it.pops.some(p => sel.has(p.name)) : sel.has(it.name);
+const itemCount = (it) => it.pops ? it.n : it.samples.length;
+const MODE_HINT = {
+  ind: 'Каждый образец отдельно, на карте они собираются в пулы по названию популяции',
+  avg: 'Одна точка на популяцию: Turkish_Kayseri и Turkish_Antalya — разные точки',
+  eth: 'Одна точка на народ: все турецкие группы сливаются в одно среднее Turkish. Группы-выбросы (_o) не учитываются.'
+};
+function fillRegionSelect(){
+  const items = baseItems(), cnt = {};
+  for (const it of items) cnt[it.region] = (cnt[it.region] || 0) + 1;
+  const eu = REGION_ORDER.filter(r => r.startsWith('eu-')).reduce((a, r) => a + (cnt[r] || 0), 0);
+  let html = `<option value="">Все регионы (${items.length})</option><option value="eu">Вся Европа (${eu})</option>`;
+  for (const r of REGION_ORDER) if (cnt[r]) html += `<option value="${r}">${r.startsWith('eu-') ? '    ' : ''}${REGIONS.names[r]} (${cnt[r]})</option>`;
+  if (cnt.other) html += `<option value="other">Прочие (${cnt.other})</option>`;
+  const sel = $('baseRegion'); sel.innerHTML = html; sel.value = S.baseRegion || '';
+  if (sel.value !== (S.baseRegion || '')) { S.baseRegion = ''; sel.value = ''; }
+}
+function filteredBase(){
+  const r = $('baseRegion').value, q = $('baseSearch').value.trim().toLowerCase();
+  return baseItems().filter(it => (!r || (r === 'eu' ? it.region.startsWith('eu-') : it.region === r)) && (!q || it.name.toLowerCase().includes(q)));
+}
+function renderBaseMeta(){
+  const busy = BASE.status !== 'ready';
+  for (const id of ['baseAddAll', 'baseRemoveAll', 'baseStarter', 'baseClear', 'baseRegion', 'baseSearch']) $(id).disabled = busy;
+  document.querySelectorAll('#baseMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bm === S.base.mode)));
+  $('baseModeHint').textContent = MODE_HINT[S.base.mode] || '';
+  if (BASE.status === 'error'){ $('baseStatus').textContent = `Не удалось загрузить базу: ${BASE.error}. Свои координаты можно вставить ниже.`; $('baseCount').textContent = ''; return; }
+  if (busy){ $('baseStatus').textContent = 'Загружаю базу Global25 (3 МБ)…'; $('baseCount').textContent = ''; return; }
+  const sel = new Set(S.base.pops), items = filteredBase(), inSel = items.filter(it => itemOn(it, sel)).length;
+  const onMap = baseItems().filter(it => itemOn(it, sel)).length;
+  const nP = BASE.pops.length, nE = BASE.peoples.length;
+  $('baseStatus').textContent = `${fmtInt(BASE.total)} ${plural(BASE.total, ['образец', 'образца', 'образцов'])} · ${fmtInt(nP)} ${plural(nP, ['популяция', 'популяции', 'популяций'])} · ${fmtInt(nE)} ${plural(nE, ['народ', 'народа', 'народов'])}`;
+  $('baseCount').textContent = `${onMap} на карте`;
+  $('baseAddAll').textContent = `Добавить найденные (${items.length - inSel})`;
+  $('baseRemoveAll').textContent = `Убрать найденные (${inSel})`;
+  $('baseAddAll').disabled = items.length === inSel; $('baseRemoveAll').disabled = !inSel;
+}
+function renderBaseList(){
+  const list = $('baseList');
+  if (BASE.status !== 'ready'){ list.innerHTML = `<li class="none">${BASE.status === 'error' ? 'База недоступна' : 'Загрузка…'}</li>`; return; }
+  const sel = new Set(S.base.pops), items = filteredBase(), eth = S.base.mode === 'eth';
+  list.innerHTML = items.length ? items.map(it => {
+    const np = it.pops ? it.pops.length : 1;
+    const title = (REGIONS.names[it.region] || 'Прочие') + (eth ? ` · ${np} ${plural(np, ['популяция', 'популяции', 'популяций'])}, ${it.n} ${plural(it.n, ['образец', 'образца', 'образцов'])} в среднем` : '');
+    return `<li title="${esc(title)}"><label><input type="checkbox" data-item="${esc(it.name)}"${itemOn(it, sel) ? ' checked' : ''}><span class="gname">${esc(it.name)}${eth && np > 1 ? `<span class="tag">${np} поп.</span>` : ''}</span></label><span class="n">${itemCount(it)}</span></li>`;
+  }).join('') : '<li class="none">Ничего не найдено</li>';
+}
+function renderBase(){ renderBaseMeta(); renderBaseList(); }
+function setBasePops(list, keepList){
+  const before = new Set(S.base.pops);
+  S.base.pops = [...new Set(list)];
+  const added = new Set(S.base.pops.filter(n => !before.has(n)));
+  if (added.size && S.hidden.length) S.hidden = S.hidden.filter(n => !added.has(n));
+  if (keepList) renderBaseMeta(); else renderBase();
+  compose();
+}
+$('baseRegion').onchange = () => { S.baseRegion = $('baseRegion').value; renderBase(); save(); };
+$('baseSearch').oninput = () => renderBase();
+$('baseList').addEventListener('change', (e) => {
+  const cb = e.target.closest('input[data-item]'); if (!cb) return;
+  const it = itemByName(cb.dataset.item); if (!it) return;
+  const names = itemPops(it), drop = new Set(names);
+  setBasePops(cb.checked ? S.base.pops.concat(names) : S.base.pops.filter(n => !drop.has(n)), true);
+});
+$('baseAddAll').onclick = () => setBasePops(S.base.pops.concat(filteredBase().flatMap(itemPops)));
+$('baseRemoveAll').onclick = () => { const rm = new Set(filteredBase().flatMap(itemPops)); setBasePops(S.base.pops.filter(n => !rm.has(n))); };
+$('baseStarter').onclick = () => setBasePops(STARTER.filter(n => BASE.byName.has(n)));
+$('baseClear').onclick = () => setBasePops([]);
+document.querySelectorAll('#baseMode button').forEach(b => { b.onclick = () => { S.base.mode = b.dataset.bm; if (BASE.status === 'ready') fillRegionSelect(); renderBase(); compose(); }; });
+
+// тема и размеры
+const onTheme = () => { readTheme(); labelW.clear(); renderFit(); renderViews(); renderSelected(); };
+try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onTheme); } catch (e) {}
+new MutationObserver(onTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'class', 'style']});
+new ResizeObserver(() => { if (S.tab === 'map') resizeMap(); }).observe(mapWrap);
+let rsT; window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (S.tab !== 'map') renderViews(); drawShepard(); }, 120); });
+if (document.fonts && document.fonts.load){
+  Promise.all(['500 12px "IBM Plex Sans Condensed"', '600 13.5px "IBM Plex Sans Condensed"', '11px "IBM Plex Mono"', '14px "IBM Plex Sans"'].map(f => document.fonts.load(f).catch(() => null)))
+    .then(() => { labelW.clear(); renderViews(); drawShepard(); });
+}
+
+/* ---------- init ---------- */
+readTheme();
+const saved = loadSaved();
+let startText = '';
+if (saved){
+  for (const k of Object.keys(S)) if (saved[k] !== undefined) S[k] = saved[k];
+  S.show = Object.assign({samples: false, labels: true, links: true, hulls: false}, saved.show || {});
+  if (!(saved.ver >= 2)) S.show.samples = false; // точки образцов теперь скрыты по умолчанию
+  if (!(saved.ver >= 3)) S.regionColors = true;  // цвет по регионам теперь включён по умолчанию
+  S.ver = 3;
+  if (saved.raw) startText = saved.raw;
+}
+if (!saved || !saved.base || !Array.isArray(saved.base.pops)) S.base = {mode: 'ind', pops: STARTER.slice()};
+if (!['ind', 'avg', 'eth'].includes(S.base.mode)) S.base.mode = 'ind';
+$('bannerText').innerHTML = `<b>Стартовый набор:</b> ${STARTER.length} ${plural(STARTER.length, ['популяция', 'популяции', 'популяций'])} Западной Евразии. Другие популяции добавляются в панели «База Global25» слева`;
+$('groupMode').value = S.groupMode;
+opt('optSamples', 'samples'); opt('optLabels', 'labels'); opt('optLinks', 'links'); opt('optHulls', 'hulls');
+document.querySelectorAll('#methodSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === S.method)));
+$('axisPick').hidden = S.method !== 'raw';
+$('radarPick').hidden = S.method !== 'radar';
+setRadarButtons();
+$('optRegionColors').checked = !!S.regionColors;
+$('input').value = startText;
+renderBase();
+build(startText);
+if (saved && saved.tooBig && !startText) $('parseStatus').textContent = 'Прошлые данные были слишком большими для автосохранения — вставьте их снова.';
+setTab(S.tab || 'map');
+loadBase().then(() => {
+  if (BASE.status === 'ready'){ S.base.pops = S.base.pops.filter(n => BASE.byName.has(n)); fillRegionSelect(); }
+  renderBase(); compose();
+});
+})();
+</script>
+
+</body>
+</html>
