@@ -15,7 +15,7 @@
 :root{
   --bg:#fafafa; --surface:#ffffff; --surface-2:#f4f4f5; --seg-on:#ffffff;
   --ink:#171717; --ink-2:#525252; --muted:#737373;
-  --line:rgba(23,23,23,.08); --line-strong:rgba(23,23,23,.14); --grid:rgba(23,23,23,.05);
+  --line:rgba(23,23,23,.08); --line-strong:rgba(23,23,23,.14); --grid:rgba(23,23,23,.05); --ring:rgba(23,23,23,.24);
   --focus:#2a78d6; --is-dark:0;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#6250d6; --s8:#e34948; --s9:var(--ink); --s10:var(--muted);
   --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
@@ -28,7 +28,7 @@
   :root:not([data-theme="light"]){
     --bg:#141415; --surface:#19191b; --surface-2:#232325; --seg-on:#2e2e31;
     --ink:#ededed; --ink-2:#a1a1a6; --muted:#85858b;
-    --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14); --grid:rgba(237,237,237,.05);
+    --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14); --grid:rgba(237,237,237,.05); --ring:rgba(237,237,237,.2);
     --focus:#3987e5; --is-dark:1;
     --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
     color-scheme:dark;
@@ -37,7 +37,7 @@
 :root[data-theme="dark"]{
   --bg:#141415; --surface:#19191b; --surface-2:#232325; --seg-on:#2e2e31;
   --ink:#ededed; --ink-2:#a1a1a6; --muted:#85858b;
-  --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14); --grid:rgba(237,237,237,.05);
+  --line:rgba(237,237,237,.08); --line-strong:rgba(237,237,237,.14); --grid:rgba(237,237,237,.05); --ring:rgba(237,237,237,.2);
   --focus:#3987e5; --is-dark:1;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --s7:#9085e9; --s8:#e66767;
   color-scheme:dark;
@@ -250,8 +250,6 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
 </style>
 </head>
 <body>
-
-
 <header class="top">
   <div class="brand">
     <svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8v8M21 8v8M3 12h18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8.5" cy="12" r="2" fill="currentColor"/><circle cx="15.5" cy="12" r="2" fill="currentColor"/></svg>
@@ -1106,7 +1104,7 @@ function readTheme(){
   const cs = getComputedStyle(document.documentElement);
   const v = (n) => cs.getPropertyValue(n).trim();
   T = {surface: v('--surface'), surface2: v('--surface-2'), ink: v('--ink'), ink2: v('--ink-2'), muted: v('--muted'),
-       grid: v('--grid'), line: v('--line'), lineStrong: v('--line-strong'), dark: v('--is-dark') === '1',
+       grid: v('--grid'), line: v('--line'), lineStrong: v('--line-strong'), ring: v('--ring'), dark: v('--is-dark') === '1',
        s: Array.from({length: 10}, (_, i) => v('--s' + (i + 1))),
        good: v('--good'), warning: v('--warning'), critical: v('--critical')};
   T.ramp = T.dark ? BLUE.slice().reverse() : BLUE.slice();
@@ -1297,28 +1295,35 @@ function drawRings(ctx, W, H){
   const maxR = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
   const rings = []; let last = 0;
   for (const v of RING_STEPS){ const r = R(v); if (r > maxR) break; if (r - last >= 34){ rings.push([v, r]); last = r; } }
-  ctx.lineWidth = 1; ctx.strokeStyle = T.line;
+  ctx.lineWidth = 1; ctx.strokeStyle = T.ring || T.lineStrong;
   for (const [, r] of rings){ ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); }
+  // занятые места (числа колец и подпись внизу), чтобы подписи групп их не перекрывали
+  const boxes = [];
   ctx.font = FONT_MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const [v, r] of rings){
-    let placed = false;
+    const txt = String(v), tw = measure(ctx, FONT_MONO, txt);
     for (const ang of [-Math.PI / 3, -2 * Math.PI / 3, Math.PI / 3, 2 * Math.PI / 3]){
       const x = cx + r * Math.cos(ang), y = cy + r * Math.sin(ang);
       if (x < 16 || x > W - 16 || y < 10 || y > H - 30) continue;
-      ctx.strokeStyle = T.surface; ctx.lineWidth = 3.5; ctx.strokeText(String(v), x, y);
-      ctx.fillStyle = T.ink2; ctx.fillText(String(v), x, y);
-      placed = true; break;
+      ctx.strokeStyle = T.surface; ctx.lineWidth = 3.5; ctx.strokeText(txt, x, y);
+      ctx.fillStyle = T.ink2; ctx.fillText(txt, x, y);
+      boxes.push([x - tw / 2 - 3, y - 8, x + tw / 2 + 3, y + 8]);
+      break;
     }
-    if (!placed) continue;
   }
-  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  ctx.textAlign = 'left';
   const c = active[L.center];
-  if (c){
-    const cap = t('radarCaption', c.name, S.radarScale !== 'lin');
-    const w = measure(ctx, FONT_MONO, cap);
-    ctx.fillStyle = T.surface; ctx.globalAlpha = 0.85; ctx.fillRect(8, H - 30, w + 12, 22); ctx.globalAlpha = 1;
-    ctx.fillStyle = T.ink; ctx.fillText(cap, 14, H - 14);
-  }
+  if (c) boxes.push([0, H - 32, 8 + measure(ctx, FONT_MONO, t('radarCaption', c.name, S.radarScale !== 'lin')) + 16, H]);
+  return boxes;
+}
+function drawRadarCaption(ctx, W, H){
+  const c = active[L.center];
+  if (!c) return;
+  const cap = t('radarCaption', c.name, S.radarScale !== 'lin');
+  ctx.font = FONT_MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  const w = measure(ctx, FONT_MONO, cap);
+  ctx.fillStyle = T.surface; ctx.globalAlpha = 0.92; ctx.fillRect(8, H - 30, w + 12, 22); ctx.globalAlpha = 1;
+  ctx.fillStyle = T.ink; ctx.fillText(cap, 14, H - 14);
 }
 function paintMap(){
   const ctx = mctx, W = mapW, H = mapH;
@@ -1337,7 +1342,7 @@ function paintMap(){
 
   // сетка (в радаре — кольца расстояний)
   const radar = L.kind === 'radar';
-  if (radar) drawRings(ctx, W, H);
+  const ringBoxes = radar ? drawRings(ctx, W, H) : [];
   const step = niceStep(90 / view.k), dec = decimalsFor(step);
   const wx0 = view.cx - W / 2 / view.k, wx1 = view.cx + W / 2 / view.k, wy0 = view.cy - H / 2 / view.k, wy1 = view.cy + H / 2 / view.k;
   if (!radar){
@@ -1416,6 +1421,7 @@ function paintMap(){
   const hits = (b) => { for (const c of cellsOf(b)){ const arr = grid.get(c); if (arr) for (const o of arr) if (b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]) return true; } return false; };
   const put = (b) => { for (const c of cellsOf(b)){ let arr = grid.get(c); if (!arr){ arr = []; grid.set(c, arr); } arr.push(b); } occupied.push(b); };
   for (const g of active){ const x = SX(L.g[2 * g.a]), y = SY(L.g[2 * g.a + 1]); put([x - 7, y - 7, x + 7, y + 7]); }
+  for (const b of ringBoxes) put(b);
   if (S.show.labels || hasSel){
     const items = active.filter(g => S.show.labels || g.a === sel || links.some(l => l.g === g))
       .map(g => ({g, pri: g.a === sel ? 1e12 : g.own ? 1e10 : (links.some(l => l.g === g) ? 1e9 : radar ? 1e6 / (1e-4 + Math.hypot(L.g[2 * g.a], L.g[2 * g.a + 1])) : g.n)})).sort((p, q) => q.pri - p.pri);
@@ -1463,6 +1469,7 @@ function paintMap(){
     else { const a = sampleGroup[hover.i]; if (a >= 0){ x = SX(L.s[2 * hover.i]); y = SY(L.s[2 * hover.i + 1]); r = 6.5; shape = active[a].shape; } }
     if (x !== undefined){ shapePath(ctx, shape, x, y, r); ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
+  if (radar) drawRadarCaption(ctx, W, H);
 
   // масштабная линейка
   if (!radar){
@@ -2175,6 +2182,5 @@ loadBase().then(() => {
 });
 })();
 </script>
-
 </body>
 </html>
