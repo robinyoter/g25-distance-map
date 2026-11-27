@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Интерактивная карта генетических расстояний по координатам Eurogenes Global25">
+<meta name="description" content="Interactive genetic distance map for Eurogenes Global25 coordinates">
 <title>Карта расстояний G25</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,6 +60,8 @@ a:hover{color:var(--ink)}
 h1{font:500 20px/28px var(--f-body);margin:0}
 .sub{margin:0;color:var(--muted);font-size:13px;line-height:20px}
 .stats{font:400 12px/16px var(--f-mono);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.top-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+#langSeg button{min-width:36px;padding:3px 8px;font:500 12px/20px var(--f-mono)}
 .banner{max-width:1600px;margin:0 auto 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
   padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink-2);font-size:13px}
 .banner b{color:var(--ink);font-weight:500}
@@ -254,172 +256,176 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
   <div class="brand">
     <svg class="mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8v8M21 8v8M3 12h18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8.5" cy="12" r="2" fill="currentColor"/><circle cx="15.5" cy="12" r="2" fill="currentColor"/></svg>
     <div>
-      <h1>Карта расстояний G25</h1>
-      <p class="sub">Расстояния между популяциями Global25 во всех 25 измерениях</p>
+      <h1 data-i18n="title">Карта расстояний G25</h1>
+      <p class="sub" data-i18n="sub">Расстояния между популяциями Global25 во всех 25 измерениях</p>
     </div>
   </div>
-  <div class="stats" id="stats">—</div>
+  <div class="top-right">
+    <div class="stats" id="stats">—</div>
+    <div class="seg" id="langSeg" role="group" aria-label="Язык" data-i18n-aria="langAria"><button type="button" data-lang="ru" aria-pressed="true">RU</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+    <button type="button" class="icon" id="themeBtn"></button>
+  </div>
 </header>
 
 <div class="banner" id="startBanner" hidden>
   <span id="bannerText"></span>
-  <button type="button" class="ghost" id="bannerOk">Скрыть</button>
+  <button type="button" class="ghost" id="bannerOk" data-i18n="hide">Скрыть</button>
 </div>
 
 <main class="layout">
-  <aside class="col-left" aria-label="Данные и группы">
+  <aside class="col-left" aria-label="Данные и группы" data-i18n-aria="dataAria">
     <section class="sec" id="baseSec">
-      <div class="head-row"><h2>База Global25</h2><span class="muted mono" id="baseCount"></span></div>
+      <div class="head-row"><h2 data-i18n="baseTitle">База Global25</h2><span class="muted mono" id="baseCount"></span></div>
       <p class="hint mono" id="baseStatus">Загружаю базу…</p>
-      <div class="seg full" id="baseMode" role="group" aria-label="Как добавлять популяции">
-        <button type="button" data-bm="ind" title="Каждый образец отдельно">Образцы</button>
-        <button type="button" data-bm="avg" title="Одна точка на популяцию">Популяции</button>
-        <button type="button" data-bm="eth" title="Одна точка на народ: все популяции народа сливаются в одно среднее">Народы</button>
+      <div class="seg full" id="baseMode" role="group" aria-label="Как добавлять популяции" data-i18n-aria="modeAria">
+        <button type="button" data-bm="ind" data-i18n="modeInd" data-i18n-title="modeIndTitle" title="Каждый образец отдельно">Образцы</button>
+        <button type="button" data-bm="avg" data-i18n="modeAvg" data-i18n-title="modeAvgTitle" title="Одна точка на популяцию">Популяции</button>
+        <button type="button" data-bm="eth" data-i18n="modeEth" data-i18n-title="modeEthTitle" title="Одна точка на народ: все популяции народа сливаются в одно среднее">Народы</button>
       </div>
       <p class="hint" id="baseModeHint"></p>
       <div class="filters">
-        <select id="baseRegion" aria-label="Регион"><option value="">Все регионы</option></select>
-        <input type="search" id="baseSearch" placeholder="Поиск" aria-label="Поиск по названию" autocomplete="off">
+        <select id="baseRegion" aria-label="Регион" data-i18n-aria="regionAria"><option value="" data-i18n="allRegionsPlain">Все регионы</option></select>
+        <input type="search" id="baseSearch" placeholder="Поиск" aria-label="Поиск по названию" data-i18n-ph="search" data-i18n-aria="searchBaseAria" autocomplete="off">
       </div>
       <div class="row small">
-        <button type="button" id="baseAddAll">Добавить найденные</button>
-        <button type="button" id="baseRemoveAll">Убрать найденные</button>
+        <button type="button" id="baseAddAll" data-i18n="addFoundPlain">Добавить найденные</button>
+        <button type="button" id="baseRemoveAll" data-i18n="removeFoundPlain">Убрать найденные</button>
       </div>
-      <ul class="glist blist" id="baseList" aria-label="Популяции базы"></ul>
+      <ul class="glist blist" id="baseList" aria-label="Популяции базы" data-i18n-aria="baseListAria"></ul>
       <div class="row small">
-        <button type="button" id="baseStarter">Стартовый набор</button>
-        <button type="button" class="ghost" id="baseClear">Очистить</button>
+        <button type="button" id="baseStarter" data-i18n="starter">Стартовый набор</button>
+        <button type="button" class="ghost" id="baseClear" data-i18n="clear">Очистить</button>
       </div>
-      <p class="hint"><a href="https://eurogenes.blogspot.com/2019/07/getting-most-out-of-global25_12.html" target="_blank" rel="noopener">Eurogenes Global25</a> · modern scaled · 26.11.2026<br>Регион определён по названию народа</p>
+      <p class="hint" data-i18n-html="credit"><a href="https://eurogenes.blogspot.com/2019/07/getting-most-out-of-global25_12.html" target="_blank" rel="noopener">Eurogenes Global25</a> · modern scaled · 26.11.2026<br>Регион определён по названию народа</p>
     </section>
     <section class="sec" id="dataSec">
-      <h2>Свои образцы</h2>
-      <textarea id="input" spellcheck="false" autocomplete="off" aria-label="Свои координаты G25" placeholder="Me:Sample1,0.1243,0.1311,0.0532,..."></textarea>
+      <h2 data-i18n="ownTitle">Свои образцы</h2>
+      <textarea id="input" spellcheck="false" autocomplete="off" aria-label="Свои координаты G25" data-i18n-aria="ownAria" placeholder="Me:Sample1,0.1243,0.1311,0.0532,..."></textarea>
       <div class="row">
-        <button type="button" class="primary" id="btnBuild">Построить</button>
-        <label class="btn" for="file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Файл</label>
+        <button type="button" class="primary" id="btnBuild" data-i18n="build">Построить</button>
+        <label class="btn" for="file"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span data-i18n="file">Файл</span></label>
         <input type="file" id="file" accept=".txt,.csv,.tsv,text/plain" multiple hidden>
-        <button type="button" class="ghost" id="btnClear">Очистить</button>
+        <button type="button" class="ghost" id="btnClear" data-i18n="clear">Очистить</button>
       </div>
-      <p class="hint">Формат Vahaduo: <code>Популяция:Образец,PC1,…,PC25</code>. Файл можно перетащить сюда.</p>
+      <p class="hint" data-i18n-html="ownHint">Формат Vahaduo: <code>Популяция:Образец,PC1,…,PC25</code>. Файл можно перетащить сюда.</p>
       <div class="status" id="parseStatus"></div>
     </section>
     <section class="sec">
-      <div class="head-row"><h2>Группы на карте</h2><span class="muted mono" id="groupCount"></span></div>
-      <label class="field" for="groupMode">Пулы
+      <div class="head-row"><h2 data-i18n="groupsTitle">Группы на карте</h2><span class="muted mono" id="groupCount"></span></div>
+      <label class="field" for="groupMode"><span data-i18n="pools">Пулы</span>
         <select id="groupMode">
-          <option value="full">По полному названию (до «:»)</option>
-          <option value="p2">По первым двум словам: Russian_Kursk_o → Russian_Kursk</option>
-          <option value="p1">По первому слову: Russian_Kursk → Russian</option>
-          <option value="sample">Каждый образец отдельно</option>
+          <option value="full" data-i18n="poolFull">По полному названию (до «:»)</option>
+          <option value="p2" data-i18n="poolP2">По первым двум словам: Russian_Kursk_o → Russian_Kursk</option>
+          <option value="p1" data-i18n="poolP1">По первому слову: Russian_Kursk → Russian</option>
+          <option value="sample" data-i18n="poolSample">Каждый образец отдельно</option>
         </select>
       </label>
-      <input type="search" id="groupSearch" placeholder="Поиск" aria-label="Поиск группы">
+      <input type="search" id="groupSearch" placeholder="Поиск" aria-label="Поиск группы" data-i18n-ph="search" data-i18n-aria="searchGroupAria">
       <div class="row small">
-        <button type="button" id="showAll">Показать все</button>
-        <button type="button" id="hideAll">Скрыть все</button>
-        <button type="button" class="ghost" id="resetRenames">Сбросить объединения</button>
+        <button type="button" id="showAll" data-i18n="showAll">Показать все</button>
+        <button type="button" id="hideAll" data-i18n="hideAll">Скрыть все</button>
+        <button type="button" class="ghost" id="resetRenames" data-i18n="resetRenames">Сбросить объединения</button>
       </div>
-      <ul class="glist" id="groupList" aria-label="Список групп"></ul>
-      <p class="hint">Чтобы объединить группы, выберите одну и дайте ей имя другой</p>
+      <ul class="glist" id="groupList" aria-label="Список групп" data-i18n-aria="groupsAria"></ul>
+      <p class="hint" data-i18n="groupsHint">Чтобы объединить группы, выберите одну и дайте ей имя другой</p>
     </section>
   </aside>
 
-  <section class="col-main" aria-label="Визуализация">
+  <section class="col-main" aria-label="Визуализация" data-i18n-aria="vizAria">
     <div class="tabs" role="tablist">
-      <button type="button" role="tab" id="tab-map" data-tab="map" aria-selected="true">Карта</button>
-      <button type="button" role="tab" id="tab-matrix" data-tab="matrix" aria-selected="false">Матрица расстояний</button>
-      <button type="button" role="tab" id="tab-tree" data-tab="tree" aria-selected="false">Дерево</button>
+      <button type="button" role="tab" id="tab-map" data-tab="map" aria-selected="true" data-i18n="tabMap">Карта</button>
+      <button type="button" role="tab" id="tab-matrix" data-tab="matrix" aria-selected="false" data-i18n="tabMatrix">Матрица расстояний</button>
+      <button type="button" role="tab" id="tab-tree" data-tab="tree" aria-selected="false" data-i18n="tabTree">Дерево</button>
     </div>
 
     <div id="view-map">
       <div class="toolbar">
-        <div class="seg" id="methodSeg" role="group" aria-label="Метод карты">
-          <button type="button" data-m="mds" title="Сохраняет расстояния во всех 25 измерениях">MDS · точные расстояния</button>
-          <button type="button" data-m="radar" title="Выбранная группа в центре, остальные на настоящем расстоянии от неё">Радар</button>
-          <button type="button" data-m="pca" title="PCA, пересчитанный по загруженным группам">PCA</button>
-          <button type="button" data-m="raw" title="Две исходные колонки координат, как в Vahaduo">Исходные оси</button>
+        <div class="seg" id="methodSeg" role="group" aria-label="Метод карты" data-i18n-aria="methodAria">
+          <button type="button" data-m="mds" data-i18n="mMds" data-i18n-title="mMdsTitle" title="Сохраняет расстояния во всех 25 измерениях">MDS · точные расстояния</button>
+          <button type="button" data-m="radar" data-i18n="mRadar" data-i18n-title="mRadarTitle" title="Выбранная группа в центре, остальные на настоящем расстоянии от неё">Радар</button>
+          <button type="button" data-m="pca" data-i18n-title="mPcaTitle" title="PCA, пересчитанный по загруженным группам">PCA</button>
+          <button type="button" data-m="raw" data-i18n="mRaw" data-i18n-title="mRawTitle" title="Две исходные колонки координат, как в Vahaduo">Исходные оси</button>
         </div>
         <span class="axis-pick" id="axisPick" hidden>
           <label for="axX">X</label><select id="axX"></select>
           <label for="axY">Y</label><select id="axY"></select>
         </span>
-        <span class="axis-pick" id="radarPick" hidden>Шкала
-          <span class="seg" id="radarSeg" role="group" aria-label="Шкала радара">
-            <button type="button" data-rs="sqrt" title="Радиус — корень из расстояния: ближние соседи раздвинуты, кольца подписаны настоящими значениями">√ ближние крупнее</button>
-            <button type="button" data-rs="lin" title="Радиус пропорционален расстоянию">линейная</button>
+        <span class="axis-pick" id="radarPick" hidden><span data-i18n="scale">Шкала</span>
+          <span class="seg" id="radarSeg" role="group" aria-label="Шкала радара" data-i18n-aria="radarAria">
+            <button type="button" data-rs="sqrt" data-i18n="rsSqrt" data-i18n-title="rsSqrtTitle" title="Радиус — корень из расстояния: ближние соседи раздвинуты, кольца подписаны настоящими значениями">√ ближние крупнее</button>
+            <button type="button" data-rs="lin" data-i18n="rsLin" data-i18n-title="rsLinTitle" title="Радиус пропорционален расстоянию">линейная</button>
           </span>
         </span>
         <div class="checks">
-          <label title="Показать отдельные образцы вокруг среднего каждой популяции"><input type="checkbox" id="optSamples"> Образцы</label>
-          <label><input type="checkbox" id="optLabels" checked> Подписи</label>
-          <label><input type="checkbox" id="optLinks" checked> Связи</label>
-          <label><input type="checkbox" id="optHulls"> Контуры</label>
-          <label title="Один цвет и один значок для всех популяций региона"><input type="checkbox" id="optRegionColors"> Цвет по регионам</label>
+          <label title="Показать отдельные образцы вокруг среднего каждой популяции" data-i18n-title="optSamplesTitle"><input type="checkbox" id="optSamples"> <span data-i18n="optSamples">Образцы</span></label>
+          <label><input type="checkbox" id="optLabels" checked> <span data-i18n="optLabels">Подписи</span></label>
+          <label><input type="checkbox" id="optLinks" checked> <span data-i18n="optLinks">Связи</span></label>
+          <label><input type="checkbox" id="optHulls"> <span data-i18n="optHulls">Контуры</span></label>
+          <label title="Один цвет и один значок для всех популяций региона" data-i18n-title="optRegionTitle"><input type="checkbox" id="optRegionColors"> <span data-i18n="optRegion">Цвет по регионам</span></label>
         </div>
         <span class="tool-gap"></span>
         <div class="row small">
-          <button type="button" id="focusView" title="Скрыть группы за краем карты и пересчитать карту только для видимых"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>Пересчитать по кадру</button>
-          <button type="button" class="icon" id="flipX" title="Отразить по горизонтали" aria-label="Отразить по горизонтали"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg></button>
-          <button type="button" class="icon" id="flipY" title="Отразить по вертикали" aria-label="Отразить по вертикали"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/></svg></button>
+          <button type="button" id="focusView" data-i18n-title="focusTitle" title="Скрыть группы за краем карты и пересчитать карту только для видимых"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg><span data-i18n="focus">Пересчитать по кадру</span></button>
+          <button type="button" class="icon" id="flipX" data-i18n-title="flipX" data-i18n-aria="flipX" title="Отразить по горизонтали" aria-label="Отразить по горизонтали"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 5 5-5 5V7"/><path d="m21 7-5 5 5 5V7"/><path d="M12 20v2"/><path d="M12 14v2"/><path d="M12 8v2"/><path d="M12 2v2"/></svg></button>
+          <button type="button" class="icon" id="flipY" data-i18n-title="flipY" data-i18n-aria="flipY" title="Отразить по вертикали" aria-label="Отразить по вертикали"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m17 3-5 5-5-5h10"/><path d="m17 21-5-5-5 5h10"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/></svg></button>
         </div>
       </div>
       <div class="mapwrap" id="mapWrap">
-        <canvas id="map" aria-label="Карта групп"></canvas>
+        <canvas id="map" aria-label="Карта групп" data-i18n-aria="mapAria"></canvas>
         <div class="mapctl">
-          <button type="button" id="zoomIn" aria-label="Приблизить" title="Приблизить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
-          <button type="button" id="zoomOut" aria-label="Отдалить" title="Отдалить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-          <button type="button" id="zoomFit" aria-label="Вписать всё" title="Вписать всё"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button type="button" id="zoomIn" data-i18n-aria="zoomIn" data-i18n-title="zoomIn" aria-label="Приблизить" title="Приблизить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+          <button type="button" id="zoomOut" data-i18n-aria="zoomOut" data-i18n-title="zoomOut" aria-label="Отдалить" title="Отдалить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="zoomFit" data-i18n-aria="zoomFit" data-i18n-title="zoomFit" aria-label="Вписать всё" title="Вписать всё"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
         </div>
-        <div class="busy" id="busy" hidden>Считаю MDS…</div>
-        <div class="toast" id="mapToast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo">Вернуть все</button></div>
+        <div class="busy" id="busy" data-i18n="busy" hidden>Считаю MDS…</div>
+        <div class="toast" id="mapToast" role="status" hidden><span id="toastText"></span><button type="button" id="toastUndo" data-i18n="undoAll">Вернуть все</button></div>
         <div class="empty" id="mapEmpty" hidden><div><b>Карта пустая</b><span id="mapEmptyText">Вставьте координаты G25 слева и нажмите «Построить»</span></div></div>
         <div class="tip" id="tip" hidden></div>
       </div>
-      <div class="legend region-legend" id="regionLegend" role="group" aria-label="Регионы — нажмите, чтобы скрыть или показать" hidden></div>
+      <div class="legend region-legend" id="regionLegend" role="group" aria-label="Регионы — нажмите, чтобы скрыть или показать" data-i18n-aria="legendAria" hidden></div>
       <div class="mapfoot"><span class="chip" id="fitChip">—</span><p id="methodNote"></p></div>
     </div>
 
     <div id="view-matrix" hidden>
       <div class="toolbar">
-        <span class="muted" style="font-size:13px">Строки упорядочены по дереву сходства (UPGMA), похожие группы стоят рядом</span>
+        <span class="muted" style="font-size:13px" data-i18n="matrixNote">Строки упорядочены по дереву сходства (UPGMA), похожие группы стоят рядом</span>
         <span class="tool-gap"></span>
-        <div class="row small"><button type="button" id="copyMatrix2">Копировать CSV</button></div>
+        <div class="row small"><button type="button" id="copyMatrix2" data-i18n="copyCsv">Копировать CSV</button></div>
       </div>
-      <div class="mxwrap" id="mxWrap"><canvas id="mx" aria-label="Матрица расстояний"></canvas><div class="tip" id="mxTip" hidden></div></div>
-      <div class="legend"><span>близко</span><span class="ramp" id="ramp"></span><span>далеко</span><span class="mono" id="rampRange"></span></div>
+      <div class="mxwrap" id="mxWrap"><canvas id="mx" aria-label="Матрица расстояний" data-i18n-aria="mxAria"></canvas><div class="tip" id="mxTip" hidden></div></div>
+      <div class="legend"><span data-i18n="near">близко</span><span class="ramp" id="ramp"></span><span data-i18n="far">далеко</span><span class="mono" id="rampRange"></span></div>
     </div>
 
     <div id="view-tree" hidden>
-      <div class="toolbar"><span class="muted" style="font-size:13px">UPGMA по расстояниям между центрами пулов, шкала внизу — среднее расстояние между ветвями</span></div>
+      <div class="toolbar"><span class="muted" style="font-size:13px" data-i18n="treeNote">UPGMA по расстояниям между центрами пулов, шкала внизу — среднее расстояние между ветвями</span></div>
       <div class="treewrap" id="treeBox"></div>
     </div>
   </section>
 
-  <aside class="col-right" aria-label="Выбранная группа">
+  <aside class="col-right" aria-label="Выбранная группа" data-i18n-aria="selAria">
     <section class="sec" id="selSec"><div id="selBody"></div></section>
     <section class="sec">
-      <h2>Точность карты</h2>
-      <p class="hint">Stress — доля искажения расстояний на плоскости: до 0.1 хорошо, выше 0.2 карте верить нельзя. Точки внизу — пары групп: по горизонтали настоящее расстояние, по вертикали расстояние на карте.</p>
+      <h2 data-i18n="accuracy">Точность карты</h2>
+      <p class="hint" data-i18n="accuracyHint">Stress — доля искажения расстояний на плоскости: до 0.1 хорошо, выше 0.2 карте верить нельзя. Точки внизу — пары групп: по горизонтали настоящее расстояние, по вертикали расстояние на карте.</p>
       <table class="fit-table" id="fitTable"></table>
-      <canvas id="shep" aria-label="Диаграмма Шепарда: настоящее расстояние против расстояния на карте"></canvas>
+      <canvas id="shep" data-i18n-aria="shepAria" aria-label="Диаграмма Шепарда: настоящее расстояние против расстояния на карте"></canvas>
     </section>
     <section class="sec">
-      <h2>Экспорт</h2>
+      <h2 data-i18n="export">Экспорт</h2>
       <div class="row">
-        <button type="button" id="copyPools">Координаты пулов</button>
-        <button type="button" id="copyMatrix">Матрица CSV</button>
+        <button type="button" id="copyPools" data-i18n="copyPools">Координаты пулов</button>
+        <button type="button" id="copyMatrix" data-i18n="copyMatrix">Матрица CSV</button>
       </div>
-      <p class="hint">Координаты пулов — усреднённые строки G25, их можно вставить в Vahaduo как одну популяцию</p>
+      <p class="hint" data-i18n="exportHint">Координаты пулов — усреднённые строки G25, их можно вставить в Vahaduo как одну популяцию</p>
     </section>
   </aside>
 </main>
 
 <div class="overlay" id="copyBox" hidden>
-  <div class="ovl-card" role="dialog" aria-label="Ручное копирование">
-    <p style="margin:0">Браузер не дал скопировать автоматически. Текст ниже уже выделен, нажмите Ctrl+C.</p>
+  <div class="ovl-card" role="dialog" aria-label="Ручное копирование" data-i18n-aria="copyDialog">
+    <p style="margin:0" data-i18n="copyFail">Браузер не дал скопировать автоматически. Текст ниже уже выделен, нажмите Ctrl+C.</p>
     <textarea id="copyText" readonly></textarea>
-    <div class="row"><button type="button" id="copyClose">Закрыть</button></div>
+    <div class="row"><button type="button" id="copyClose" data-i18n="close">Закрыть</button></div>
   </div>
 </div>
 
@@ -428,17 +434,257 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
 'use strict';
 
 /* ---------- helpers ---------- */
+let LANG = 'ru';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = (x, d = 4) => (x == null || !isFinite(x)) ? '—' : x.toFixed(d);
-const pct = (x) => (x * 100).toFixed(1).replace('.', ',') + '%';
-const fmtInt = (n) => n.toLocaleString('ru-RU');
+const pct = (x) => (x * 100).toFixed(1).replace('.', LANG === 'en' ? '.' : ',') + '%';
+const fmtInt = (n) => n.toLocaleString(LANG === 'en' ? 'en-US' : 'ru-RU');
 function plural(n, f){ const a = n % 10, b = n % 100; return f[(a === 1 && b !== 11) ? 0 : (a >= 2 && a <= 4 && (b < 10 || b >= 20)) ? 1 : 2]; }
 function niceStep(raw){ if (!(raw > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; }
 function decimalsFor(step){ return Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9))); }
 function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const SHAPES = ['circle', 'square', 'triangle', 'diamond', 'tri-down'];
 const BLUE = ['#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95','#104281','#0d366b'];
+
+/* ---------- i18n: русский и английский ---------- */
+const P = (n, f) => plural(n, f);
+const E = (n, one, many) => n === 1 ? one : many;
+const CREDIT_LINK = '<a href="https://eurogenes.blogspot.com/2019/07/getting-most-out-of-global25_12.html" target="_blank" rel="noopener">Eurogenes Global25</a>';
+const REGION_NAMES_EN = {
+  'eu-e': 'Eastern Europe', 'eu-c': 'Central Europe', 'eu-w': 'Western Europe & Britain', 'eu-n': 'Northern Europe',
+  'eu-s': 'Southern Europe', 'eu-b': 'Balkans & Greece', volga: 'Volga & Urals', cau: 'Caucasus', tk: 'Turks & Kurds',
+  wa: 'Middle East & Iran', naf: 'North Africa', af: 'Sub-Saharan Africa', ca: 'Central Asia', sa: 'South Asia',
+  ea: 'East & Southeast Asia', sib: 'Siberia & Far East', am: 'Americas', oc: 'Oceania', jew: 'Jewish communities'
+};
+const I18N = {
+  ru: {
+    title: 'Карта расстояний G25',
+    sub: 'Расстояния между популяциями Global25 во всех 25 измерениях',
+    hide: 'Скрыть', show: 'Показать',
+    banner: (n) => `<b>Стартовый набор:</b> ${n} ${P(n, ['популяция', 'популяции', 'популяций'])} Западной Евразии. Другие популяции добавляются в панели «База Global25» слева`,
+    langAria: 'Язык', themeDark: 'Тёмная тема', themeLight: 'Светлая тема',
+    dataAria: 'Данные и группы', vizAria: 'Визуализация', selAria: 'Выбранная группа',
+    baseTitle: 'База Global25', modeAria: 'Как добавлять популяции',
+    modeInd: 'Образцы', modeIndTitle: 'Каждый образец отдельно',
+    modeAvg: 'Популяции', modeAvgTitle: 'Одна точка на популяцию',
+    modeEth: 'Народы', modeEthTitle: 'Одна точка на народ: все популяции народа сливаются в одно среднее',
+    modeHint_ind: 'Каждый образец отдельно, на карте они собираются в пулы по названию популяции',
+    modeHint_avg: 'Одна точка на популяцию: Turkish_Kayseri и Turkish_Antalya — разные точки',
+    modeHint_eth: 'Одна точка на народ: все турецкие группы сливаются в одно среднее Turkish. Группы-выбросы (_o) не учитываются.',
+    regionAria: 'Регион', allRegionsPlain: 'Все регионы',
+    allRegions: (n) => `Все регионы (${n})`, allEurope: (n) => `Вся Европа (${n})`,
+    regionOwn: 'Свои образцы', regionOther: 'Прочие',
+    search: 'Поиск', searchBaseAria: 'Поиск по названию', searchGroupAria: 'Поиск группы',
+    addFoundPlain: 'Добавить найденные', removeFoundPlain: 'Убрать найденные',
+    addFound: (n) => `Добавить найденные (${n})`, removeFound: (n) => `Убрать найденные (${n})`,
+    baseListAria: 'Популяции базы', starter: 'Стартовый набор', clear: 'Очистить',
+    credit: `${CREDIT_LINK} · modern scaled · 26.11.2026<br>Регион определён по названию народа`,
+    baseLoading: 'Загружаю базу Global25 (3 МБ)…', loading: 'Загрузка…', baseUnavailable: 'База недоступна',
+    baseError: (e) => `Не удалось загрузить базу (${e}). Свои координаты можно вставить ниже.`,
+    baseStats: (a, b, c) => `${fmtInt(a)} ${P(a, ['образец', 'образца', 'образцов'])} · ${fmtInt(b)} ${P(b, ['популяция', 'популяции', 'популяций'])} · ${fmtInt(c)} ${P(c, ['народ', 'народа', 'народов'])}`,
+    onMap: (n) => `${n} на карте`,
+    itemPeopleTitle: (np, n) => ` · ${np} ${P(np, ['популяция', 'популяции', 'популяций'])}, ${n} ${P(n, ['образец', 'образца', 'образцов'])} в среднем`,
+    tagPops: (n) => `${n} поп.`,
+    ownTitle: 'Свои образцы', ownAria: 'Свои координаты G25', build: 'Построить', file: 'Файл',
+    ownHint: 'Формат Vahaduo: <code>Популяция:Образец,PC1,…,PC25</code>. Файл можно перетащить сюда.',
+    groupsTitle: 'Группы на карте', pools: 'Пулы',
+    poolFull: 'По полному названию (до «:»)', poolP2: 'По первым двум словам: Russian_Kursk_o → Russian_Kursk',
+    poolP1: 'По первому слову: Russian_Kursk → Russian', poolSample: 'Каждый образец отдельно',
+    showAll: 'Показать все', hideAll: 'Скрыть все', resetRenames: 'Сбросить объединения', groupsAria: 'Список групп',
+    groupsHint: 'Чтобы объединить группы, выберите одну и дайте ей имя другой',
+    tabMap: 'Карта', tabMatrix: 'Матрица расстояний', tabTree: 'Дерево',
+    methodAria: 'Метод карты',
+    mMds: 'MDS · точные расстояния', mMdsTitle: 'Сохраняет расстояния во всех 25 измерениях',
+    mRadar: 'Радар', mRadarTitle: 'Выбранная группа в центре, остальные на настоящем расстоянии от неё',
+    mPcaTitle: 'PCA, пересчитанный по загруженным группам',
+    mRaw: 'Исходные оси', mRawTitle: 'Две исходные колонки координат, как в Vahaduo',
+    scale: 'Шкала', radarAria: 'Шкала радара',
+    rsSqrt: '√ ближние крупнее', rsSqrtTitle: 'Радиус — корень из расстояния: ближние соседи раздвинуты, кольца подписаны настоящими значениями',
+    rsLin: 'линейная', rsLinTitle: 'Радиус пропорционален расстоянию',
+    optSamples: 'Образцы', optSamplesTitle: 'Показать отдельные образцы вокруг среднего каждой популяции',
+    optLabels: 'Подписи', optLinks: 'Связи', optHulls: 'Контуры',
+    optRegion: 'Цвет по регионам', optRegionTitle: 'Один цвет и один значок для всех популяций региона',
+    focus: 'Пересчитать по кадру', focusTitle: 'Скрыть группы за краем карты и пересчитать карту только для видимых',
+    flipX: 'Отразить по горизонтали', flipY: 'Отразить по вертикали',
+    zoomIn: 'Приблизить', zoomOut: 'Отдалить', zoomFit: 'Вписать всё',
+    mapAria: 'Карта групп', legendAria: 'Регионы — нажмите, чтобы скрыть или показать',
+    busy: 'Считаю MDS…', busyPct: (p) => `Считаю MDS… ${p}%`, undoAll: 'Вернуть все',
+    mapEmpty: 'Карта пустая', mapLoadingTitle: 'Минутку',
+    mapHidden: 'Все группы скрыты. Включите хотя бы одну в списке групп.',
+    mapLoading: 'Загружаю базу Global25…',
+    mapNoData: 'Отметьте популяции в панели «База Global25» или вставьте свои координаты.',
+    matrixNote: 'Строки упорядочены по дереву сходства (UPGMA), похожие группы стоят рядом',
+    copyCsv: 'Копировать CSV', mxAria: 'Матрица расстояний', near: 'близко', far: 'далеко',
+    mxTooMany: 'Слишком много групп для матрицы — выберите пулы крупнее.', mxNeed2: 'Для матрицы нужно хотя бы две группы.',
+    treeNote: 'UPGMA по расстояниям между центрами пулов, шкала внизу — среднее расстояние между ветвями',
+    treeNeed2: 'Для дерева нужно хотя бы две группы.', treeTooMany: 'Слишком много групп для дерева (больше 900). Соберите пулы крупнее.',
+    treeAxis: 'среднее расстояние между ветвями', treeAria: 'Дерево сходства групп',
+    accuracy: 'Точность карты',
+    accuracyHint: 'Stress — доля искажения расстояний на плоскости: до 0.1 хорошо, выше 0.2 карте верить нельзя. Точки внизу — пары групп: по горизонтали настоящее расстояние, по вертикали расстояние на карте.',
+    shepAria: 'Диаграмма Шепарда: настоящее расстояние против расстояния на карте',
+    export: 'Экспорт', copyPools: 'Координаты пулов', copyMatrix: 'Матрица CSV',
+    exportHint: 'Координаты пулов — усреднённые строки G25, их можно вставить в Vahaduo как одну популяцию',
+    copyFail: 'Браузер не дал скопировать автоматически. Текст ниже уже выделен, нажмите Ctrl+C.',
+    close: 'Закрыть', copied: 'Скопировано', copyDialog: 'Ручное копирование',
+    stats: (N, G, GA, d, own, mode) => `${fmtInt(N)} ${P(N, ['образец', 'образца', 'образцов'])} · ${G}${G !== GA ? ' из ' + GA : ''} ${G !== GA ? P(GA, ['группы', 'групп', 'групп']) : P(GA, ['группа', 'группы', 'групп'])} · ${d} ${d === 25 ? 'PC' : P(d, ['измерение', 'измерения', 'измерений'])}${own ? ` · своих ${own}` : ''}${mode === 'eth' ? ' · база: по народам' : mode === 'avg' ? ' · база: средние' : ''}`,
+    noData: 'нет данных',
+    readOwn: (n) => `Прочитано своих строк: ${n}`, dimsWarn: (d) => ` · <b>${d}</b> чисел в строке (у G25 обычно 25)`,
+    skipped: (n) => ` · пропущено ${n}`, whichSkipped: 'Какие строки пропущены', rowWord: 'строка', andMore: (n) => `…и ещё ${n}`,
+    why_nan: 'в координатах не число', why_none: 'нет координат', why_dims: (got, want) => `${got} чисел вместо ${want}`,
+    baseNote: (d) => `В ваших строках ${d} чисел, а в базе 25, поэтому база сейчас не показана.`,
+    tooBig: 'Прошлые данные были слишком большими для автосохранения — вставьте их снова.',
+    includeAria: (n) => `Учитывать ${n}`, tagOwn: 'свои', tagInPool: (n) => `${n} в пуле`,
+    nothingFound: 'Ничего не найдено', noGroups: 'Групп пока нет',
+    selTitle: 'Выбранная группа',
+    selEmpty: (d) => `Выберите группу на карте или в списке, чтобы увидеть её ближайших соседей во всех ${d} измерениях`,
+    deselect: 'Снять выбор',
+    nSamples: (n) => `${n} ${P(n, ['образец', 'образца', 'образцов'])}`,
+    inPool: (n) => `${n} ${P(n, ['образец', 'образца', 'образцов'])} в пуле`, excludedN: (n) => `, ${n} исключено`,
+    spread: 'разброс', merged: 'Объединено',
+    hiddenNote: 'Группа скрыта и не участвует в карте.', enable: 'Включить',
+    poolName: 'Название пула', save: 'Сохранить', renameHint: 'Впишите имя другой группы, чтобы объединить их в один пул.', split: 'Разделить обратно',
+    showWhat: 'Что показывать', nearGroups: 'Ближайшие группы', nearSamples: 'Ближайшие образцы',
+    selectX: (n) => `Выбрать ${n}`, poolWord: 'пул', copyList: 'Копировать список',
+    membersSummary: (n) => `Образцы в пуле (${n}) — снимите галочку, чтобы исключить выброс`,
+    outlier: 'выброс?', outlierTitle: 'Далеко от центра пула: больше 2,5 медианы', moreN: (n) => `…ещё ${n}`,
+    avgPop: (n) => `Среднее по ${n} ${P(n, ['образцу', 'образцам', 'образцам'])}`,
+    avgPeople: (n, np, out) => `Среднее по ${n} ${P(n, ['образцу', 'образцам', 'образцам'])} из ${np} ${P(np, ['популяции', 'популяций', 'популяций'])}${out ? `, без ${out} ${P(out, ['выброса', 'выбросов', 'выбросов'])} (_o)` : ''}`,
+    toSel: (n) => `до ${n}`, closest: 'ближе всех', poolCentre: (n) => `пул ${n} · до его центра`, nearestOtherPool: 'ближайший другой пул',
+    copyNearHeader: (n) => `Расстояния от ${n}`,
+    thMethod: 'Метод', thScore: 'Оценка', rowPca: 'PCA, оси 1–2', rowRaw: (x, y) => `PC${x} / PC${y} как в Vahaduo`,
+    now: 'сейчас', computing: 'считается…', need3: 'нужно 3+ группы',
+    chipQ: (q) => `Точность: ${q} · stress`, chipTooMany: 'Слишком много групп для оценки', chipNeed3: 'Точность: нужно 3+ группы',
+    radarExact: 'Расстояния от центра точные',
+    q_excellent: 'отлично', q_good: 'хорошо', q_ok: 'приемлемо', q_bad: 'сильно искажено',
+    noteMds: 'MDS расставляет центры пулов так, чтобы расстояния на плоскости были максимально близки к настоящим 25-мерным. Облака образцов вокруг центра показаны в осях PCA. Масштабная линейка в единицах G25. Колесо мыши приближает, «Пересчитать по кадру» перестраивает карту только для видимых групп, а «Радар» показывает точные расстояния от одной группы.',
+    notePca: (p) => `PCA, пересчитанный по центрам загруженных групп: две оси с наибольшим разбросом (${p} дисперсии). Остальные измерения скрыты, поэтому далёкие группы могут оказаться рядом.`,
+    noteRaw: (x, y, h, d) => `Две исходные колонки координат — PC${x} и PC${y}. Так рисует Vahaduo: ${h} из ${d} измерений не видны, и близость на картинке часто обманчива.`,
+    noteRadar: (name, sqrt, fit) => `Радар: в центре ${name || 'выбранная группа'}. Каждая группа стоит на настоящем 25-мерном расстоянии от неё, сверяйтесь с подписанными кольцами${sqrt ? ' (шкала √ раздвигает ближних соседей)' : ''}. Направление взято с карты MDS, а расстояния между остальными группами здесь не сохраняются. Сначала в кадре ${fit} ближайших групп, отдалите колесом мыши, чтобы увидеть всех. Нажмите на любую группу, чтобы поставить её в центр.`,
+    shepTrue: 'настоящее →', shepMap: 'на карте →',
+    scaleBar: (v) => `${v} — расстояние G25`, axisPca: (n, p) => `Ось ${n} · ${p}`,
+    radarCaption: (name, sqrt) => `Кольца — настоящее расстояние от ${name}${sqrt ? ', шкала √' : ''}`,
+    toastAll: 'В кадре и так все группы. Приблизьте нужную область колесом мыши или кнопкой «+», потом нажмите ещё раз.',
+    toastFew: 'В кадре меньше двух групп. Отдалите карту и попробуйте снова.',
+    toastRefit: (n) => `Карта пересчитана для ${n} ${P(n, ['группы', 'групп', 'групп'])} в кадре, остальные скрыты.`
+  },
+  en: {
+    title: 'G25 Distance Map',
+    sub: 'Distances between Global25 populations across all 25 dimensions',
+    hide: 'Hide', show: 'Show',
+    banner: (n) => `<b>Starter set:</b> ${n} West Eurasian populations. Add others in the Global25 base panel on the left`,
+    langAria: 'Language', themeDark: 'Dark theme', themeLight: 'Light theme',
+    dataAria: 'Data and groups', vizAria: 'Visualisation', selAria: 'Selected group',
+    baseTitle: 'Global25 base', modeAria: 'How to add populations',
+    modeInd: 'Samples', modeIndTitle: 'Every sample separately',
+    modeAvg: 'Populations', modeAvgTitle: 'One point per population',
+    modeEth: 'Peoples', modeEthTitle: 'One point per people: all its populations merge into one average',
+    modeHint_ind: 'Every sample separately, pooled on the map by population name',
+    modeHint_avg: 'One point per population: Turkish_Kayseri and Turkish_Antalya are separate points',
+    modeHint_eth: 'One point per people: all Turkish groups merge into one average, Turkish. Outlier groups (_o) are left out.',
+    regionAria: 'Region', allRegionsPlain: 'All regions',
+    allRegions: (n) => `All regions (${n})`, allEurope: (n) => `All of Europe (${n})`,
+    regionOwn: 'Your samples', regionOther: 'Other',
+    search: 'Search', searchBaseAria: 'Search by name', searchGroupAria: 'Search groups',
+    addFoundPlain: 'Add matches', removeFoundPlain: 'Remove matches',
+    addFound: (n) => `Add matches (${n})`, removeFound: (n) => `Remove matches (${n})`,
+    baseListAria: 'Base populations', starter: 'Starter set', clear: 'Clear',
+    credit: `${CREDIT_LINK} · modern scaled · 2026-11-26<br>Regions are assigned by population name`,
+    baseLoading: 'Loading the Global25 base (3 MB)…', loading: 'Loading…', baseUnavailable: 'Base unavailable',
+    baseError: (e) => `Couldn't load the base (${e}). You can still paste your own coordinates below.`,
+    baseStats: (a, b, c) => `${fmtInt(a)} samples · ${fmtInt(b)} populations · ${fmtInt(c)} peoples`,
+    onMap: (n) => `${n} on map`,
+    itemPeopleTitle: (np, n) => ` · ${np} ${E(np, 'population', 'populations')}, ${n} ${E(n, 'sample', 'samples')} averaged`,
+    tagPops: (n) => `${n} pops`,
+    ownTitle: 'Your samples', ownAria: 'Your G25 coordinates', build: 'Plot', file: 'File',
+    ownHint: 'Vahaduo format: <code>Population:Sample,PC1,…,PC25</code>. You can drop a file here.',
+    groupsTitle: 'Groups on the map', pools: 'Pools',
+    poolFull: 'By full name (before ":")', poolP2: 'By first two words: Russian_Kursk_o → Russian_Kursk',
+    poolP1: 'By first word: Russian_Kursk → Russian', poolSample: 'Every sample separately',
+    showAll: 'Show all', hideAll: 'Hide all', resetRenames: 'Reset merges', groupsAria: 'Group list',
+    groupsHint: 'To merge groups, select one and give it the name of another',
+    tabMap: 'Map', tabMatrix: 'Distance matrix', tabTree: 'Tree',
+    methodAria: 'Map method',
+    mMds: 'MDS · true distances', mMdsTitle: 'Preserves distances across all 25 dimensions',
+    mRadar: 'Radar', mRadarTitle: 'Selected group in the centre, others at their true distance from it',
+    mPcaTitle: 'PCA recomputed on the loaded groups',
+    mRaw: 'Raw axes', mRawTitle: 'Two raw coordinate columns, as in Vahaduo',
+    scale: 'Scale', radarAria: 'Radar scale',
+    rsSqrt: '√ spread neighbours', rsSqrtTitle: 'Radius is the square root of distance: close neighbours spread out, rings show true values',
+    rsLin: 'linear', rsLinTitle: 'Radius proportional to distance',
+    optSamples: 'Samples', optSamplesTitle: 'Show individual samples around each population average',
+    optLabels: 'Labels', optLinks: 'Links', optHulls: 'Outlines',
+    optRegion: 'Colour by region', optRegionTitle: 'One colour and one marker for every population of a region',
+    focus: 'Refit to view', focusTitle: 'Hide groups outside the view and recompute the map for the visible ones',
+    flipX: 'Flip horizontally', flipY: 'Flip vertically',
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', zoomFit: 'Fit all',
+    mapAria: 'Group map', legendAria: 'Regions: click to hide or show',
+    busy: 'Computing MDS…', busyPct: (p) => `Computing MDS… ${p}%`, undoAll: 'Restore all',
+    mapEmpty: 'The map is empty', mapLoadingTitle: 'One moment',
+    mapHidden: 'All groups are hidden. Turn on at least one in the group list.',
+    mapLoading: 'Loading the Global25 base…',
+    mapNoData: 'Tick populations in the Global25 base panel or paste your own coordinates.',
+    matrixNote: 'Rows are ordered by the similarity tree (UPGMA), so similar groups sit together',
+    copyCsv: 'Copy CSV', mxAria: 'Distance matrix', near: 'close', far: 'far',
+    mxTooMany: 'Too many groups for a matrix, use larger pools.', mxNeed2: 'The matrix needs at least two groups.',
+    treeNote: 'UPGMA on distances between pool centres; the scale shows the average distance between branches',
+    treeNeed2: 'The tree needs at least two groups.', treeTooMany: 'Too many groups for a tree (over 900). Use larger pools.',
+    treeAxis: 'average distance between branches', treeAria: 'Group similarity tree',
+    accuracy: 'Map accuracy',
+    accuracyHint: 'Stress is the share of distance distortion on the plane: below 0.1 is good, above 0.2 the map can\'t be trusted. Each dot below is a pair of groups: true distance horizontally, distance on the map vertically.',
+    shepAria: 'Shepard diagram: true distance versus distance on the map',
+    export: 'Export', copyPools: 'Pool coordinates', copyMatrix: 'Matrix CSV',
+    exportHint: 'Pool coordinates are averaged G25 rows you can paste into Vahaduo as a single population',
+    copyFail: 'The browser blocked automatic copying. The text below is selected, press Ctrl+C.',
+    close: 'Close', copied: 'Copied', copyDialog: 'Manual copy',
+    stats: (N, G, GA, d, own, mode) => `${fmtInt(N)} ${E(N, 'sample', 'samples')} · ${G}${G !== GA ? ' of ' + GA : ''} ${E(GA, 'group', 'groups')} · ${d} ${d === 25 ? 'PCs' : 'dimensions'}${own ? ` · ${own} yours` : ''}${mode === 'eth' ? ' · base: peoples' : mode === 'avg' ? ' · base: averages' : ''}`,
+    noData: 'no data',
+    readOwn: (n) => `Your rows read: ${n}`, dimsWarn: (d) => ` · <b>${d}</b> numbers per row (G25 has 25)`,
+    skipped: (n) => ` · skipped ${n}`, whichSkipped: 'Which rows were skipped', rowWord: 'row', andMore: (n) => `…and ${n} more`,
+    why_nan: 'non-numeric coordinate', why_none: 'no coordinates', why_dims: (got, want) => `${got} numbers instead of ${want}`,
+    baseNote: (d) => `Your rows have ${d} numbers but the base has 25, so the base is not shown.`,
+    tooBig: 'Your previous data was too large to autosave, please paste it again.',
+    includeAria: (n) => `Include ${n}`, tagOwn: 'yours', tagInPool: (n) => `${n} pooled`,
+    nothingFound: 'Nothing found', noGroups: 'No groups yet',
+    selTitle: 'Selected group',
+    selEmpty: (d) => `Select a group on the map or in the list to see its nearest neighbours across all ${d} dimensions`,
+    deselect: 'Clear selection',
+    nSamples: (n) => `${n} ${E(n, 'sample', 'samples')}`,
+    inPool: (n) => `${n} ${E(n, 'sample', 'samples')} in the pool`, excludedN: (n) => `, ${n} excluded`,
+    spread: 'spread', merged: 'Merged',
+    hiddenNote: 'This group is hidden and not on the map.', enable: 'Show',
+    poolName: 'Pool name', save: 'Save', renameHint: 'Type another group\'s name to merge them into one pool.', split: 'Split again',
+    showWhat: 'What to show', nearGroups: 'Nearest groups', nearSamples: 'Nearest samples',
+    selectX: (n) => `Select ${n}`, poolWord: 'pool', copyList: 'Copy list',
+    membersSummary: (n) => `Samples in the pool (${n}): untick to exclude an outlier`,
+    outlier: 'outlier?', outlierTitle: 'Far from the pool centre: more than 2.5 × median', moreN: (n) => `…${n} more`,
+    avgPop: (n) => `Average of ${n} ${E(n, 'sample', 'samples')}`,
+    avgPeople: (n, np, out) => `Average of ${n} ${E(n, 'sample', 'samples')} from ${np} ${E(np, 'population', 'populations')}${out ? `, ${out} ${E(out, 'outlier', 'outliers')} (_o) left out` : ''}`,
+    toSel: (n) => `to ${n}`, closest: 'closest', poolCentre: (n) => `pool ${n} · to its centre`, nearestOtherPool: 'nearest other pool',
+    copyNearHeader: (n) => `Distances from ${n}`,
+    thMethod: 'Method', thScore: 'Rating', rowPca: 'PCA, axes 1–2', rowRaw: (x, y) => `PC${x} / PC${y} as in Vahaduo`,
+    now: 'current', computing: 'computing…', need3: 'needs 3+ groups',
+    chipQ: (q) => `Accuracy: ${q} · stress`, chipTooMany: 'Too many groups to evaluate', chipNeed3: 'Accuracy: needs 3+ groups',
+    radarExact: 'Distances from the centre are exact',
+    q_excellent: 'excellent', q_good: 'good', q_ok: 'acceptable', q_bad: 'heavily distorted',
+    noteMds: 'MDS places pool centres so that distances on the plane come as close as possible to the true 25-dimensional ones. Sample clouds around each centre are drawn on PCA axes. The scale bar is in G25 units. Scroll to zoom; "Refit to view" rebuilds the map for the visible groups only, and "Radar" shows exact distances from one group.',
+    notePca: (p) => `PCA recomputed on the centres of the loaded groups: the two axes with the largest spread (${p} of variance). The other dimensions are hidden, so distant groups can end up side by side.`,
+    noteRaw: (x, y, h, d) => `Two raw coordinate columns, PC${x} and PC${y}. This is how Vahaduo plots: ${h} of ${d} dimensions are invisible, and closeness in the picture is often misleading.`,
+    noteRadar: (name, sqrt, fit) => `Radar: ${name || 'the selected group'} is in the centre. Every group sits at its true 25-dimensional distance from it; read it off the labelled rings${sqrt ? ' (the √ scale spreads out close neighbours)' : ''}. Directions come from the MDS map, and distances between the other groups are not preserved here. The first view shows the ${fit} nearest groups; scroll out to see them all. Click any group to put it in the centre.`,
+    shepTrue: 'true →', shepMap: 'on map →',
+    scaleBar: (v) => `${v} G25 distance`, axisPca: (n, p) => `Axis ${n} · ${p}`,
+    radarCaption: (name, sqrt) => `Rings show the true distance from ${name}${sqrt ? ', √ scale' : ''}`,
+    toastAll: 'All groups are already in view. Zoom into an area with the mouse wheel or the + button, then press again.',
+    toastFew: 'Fewer than two groups in view. Zoom out and try again.',
+    toastRefit: (n) => `Map recomputed for ${n} ${E(n, 'group', 'groups')} in view, the rest are hidden.`
+  }
+};
+function t(key, ...a){
+  const v = (I18N[LANG] && I18N[LANG][key] !== undefined) ? I18N[LANG][key] : I18N.ru[key];
+  return typeof v === 'function' ? v(...a) : (v === undefined ? key : v);
+}
+const avgText = (a) => (a.np > 1 || a.out) ? t('avgPeople', a.n, a.np, a.out) : t('avgPop', a.n);
+function detectLang(){ const l = (navigator.language || '').toLowerCase(); return /^(ru|uk|be|kk)/.test(l) ? 'ru' : 'en'; }
 const BIG = 3000;
 const KEY = 'g25map.v1';
 
@@ -484,7 +730,7 @@ const REGION_STYLE = {
   am: {c: 4, shape: 'triangle'}, oc: {c: 5, shape: 'square'}, jew: {c: 7, shape: 'diamond'},
   own: {c: 8, shape: 'star'}, other: {c: 9, shape: 'circle', hollow: true}
 };
-const regionName = (r) => r === 'own' ? 'Свои образцы' : r === 'other' ? 'Прочие' : (REGIONS.names[r] || r);
+const regionName = (r) => r === 'own' ? t('regionOwn') : r === 'other' ? t('regionOther') : ((LANG === 'en' ? REGION_NAMES_EN[r] : REGIONS.names[r]) || r);
 const BASE = {status: 'idle', pops: [], byName: new Map(), peoples: [], peopleByName: new Map(), total: 0, error: '', promise: null};
 function loadBase(){
   if (BASE.promise) return BASE.promise;
@@ -494,11 +740,11 @@ function loadBase(){
     let text = emb ? emb.textContent : '';
     if (text.length < 1000){
       const r = await fetch('data/g25_modern_scaled.txt');
-      if (!r.ok) throw new Error('сервер ответил ' + r.status);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
       text = await r.text();
     }
     const parsed = parseInput(text);
-    if (parsed.dims !== 25 || !parsed.samples.length) throw new Error('неожиданный формат файла');
+    if (parsed.dims !== 25 || !parsed.samples.length) throw new Error('format');
     const map = new Map();
     for (const smp of parsed.samples){
       smp.base = true;
@@ -531,7 +777,7 @@ function baseAvg(p){
   if (!p.avg){
     const v = new Float64Array(25), n = p.samples.length;
     for (const smp of p.samples) for (let k = 0; k < 25; k++) v[k] += smp.v[k] / n;
-    p.avg = {label: p.name, pop: p.name, id: `среднее по ${n} ${plural(n, ['образцу', 'образцам', 'образцам'])}`, uid: p.name + ' (среднее)', v, base: true};
+    p.avg = {label: p.name, pop: p.name, id: '', avg: {n, np: 1, out: 0}, uid: p.name + ' (среднее)', v, base: true};
   }
   return p.avg;
 }
@@ -541,9 +787,7 @@ function peopleAvg(pe){
     for (const p of pe.use) for (const smp of p.samples){ for (let k = 0; k < 25; k++) v[k] += smp.v[k]; n++; }
     for (let k = 0; k < 25; k++) v[k] /= n;
     const np = pe.use.length;
-    pe.avg = {label: pe.name, pop: pe.name, region: pe.region, base: true, v, uid: pe.name + ' (народ)',
-      id: `среднее по ${n} ${plural(n, ['образцу', 'образцам', 'образцам'])} из ${np} ${plural(np, ['популяции', 'популяций', 'популяций'])}` +
-        (pe.outliers ? `, без ${pe.outliers} ${plural(pe.outliers, ['выброса', 'выбросов', 'выбросов'])} (_o)` : '')};
+    pe.avg = {label: pe.name, pop: pe.name, region: pe.region, base: true, v, uid: pe.name + ' (народ)', id: '', avg: {n, np, out: pe.outliers}};
   }
   return pe.avg;
 }
@@ -569,7 +813,7 @@ function baseSelection(){
 const S = {
   groupMode: 'full', renames: {}, excluded: [], hidden: [],
   method: 'mds', axX: 0, axY: 1, flipX: false, flipY: false,
-  show: {samples: false, labels: true, links: true, hulls: false}, ver: 3, regionColors: true,
+  show: {samples: false, labels: true, links: true, hulls: false}, ver: 3, regionColors: true, theme: null, lang: null,
   selected: null, nearMode: 'groups', tab: 'map',
   base: {mode: 'ind', pops: []}, baseRegion: '', bannerOff: false, radarScale: 'sqrt'
 };
@@ -609,22 +853,22 @@ function parseInput(text){
     }
     if (bad || vals.length < 2){
       if (bad && rows.length === 0 && errors.length === 0) continue; // строка-заголовок
-      errors.push({line: li + 1, text: line.slice(0, 48), why: bad ? 'в координатах не число' : 'нет координат'});
+      errors.push({line: li + 1, text: line.slice(0, 48), why: bad ? ['nan'] : ['none']});
       continue;
     }
-    rows.push({label: label || 'Без_имени', v: vals, line: li + 1});
+    rows.push({label: label || 'Unnamed', v: vals, line: li + 1});
     dimCount.set(vals.length, (dimCount.get(vals.length) || 0) + 1);
   }
   let best = 0, bestN = -1;
   for (const [d, n] of dimCount) if (n > bestN || (n === bestN && d > best)) { best = d; bestN = n; }
   const out = [], seen = new Map();
   for (const r of rows){
-    if (r.v.length !== best){ errors.push({line: r.line, text: r.label, why: `${r.v.length} чисел вместо ${best}`}); continue; }
+    if (r.v.length !== best){ errors.push({line: r.line, text: r.label, why: ['dims', r.v.length, best]}); continue; }
     const k = seen.get(r.label) || 0; seen.set(r.label, k + 1);
     const ci = r.label.indexOf(':');
     out.push({
       label: r.label,
-      pop: (ci >= 0 ? r.label.slice(0, ci) : r.label).trim() || 'Без_имени',
+      pop: (ci >= 0 ? r.label.slice(0, ci) : r.label).trim() || 'Unnamed',
       id: ci >= 0 ? r.label.slice(ci + 1).trim() : '',
       uid: k ? `${r.label} #${k + 1}` : r.label,
       v: Float64Array.from(r.v)
@@ -824,7 +1068,7 @@ function alignTo(X, Y, G){
 function setBusy(on, frac){
   const b = $('busy');
   b.hidden = !on || S.tab !== 'map' || (S.method !== 'mds' && S.method !== 'radar');
-  if (on) b.textContent = `Считаю MDS… ${Math.round((frac || 0) * 100)}%`;
+  if (on) b.textContent = t('busyPct', Math.round((frac || 0) * 100));
 }
 
 /* ---------- clustering (UPGMA) ---------- */
@@ -914,10 +1158,10 @@ function swatch(g, size = 14){
 }
 function statusOf(st){
   if (st == null || !isFinite(st)) return null;
-  if (st < 0.05) return {t: 'отлично', k: 'good'};
-  if (st < 0.10) return {t: 'хорошо', k: 'good'};
-  if (st < 0.20) return {t: 'приемлемо', k: 'warning'};
-  return {t: 'сильно искажено', k: 'critical'};
+  if (st < 0.05) return {t: t('q_excellent'), k: 'good'};
+  if (st < 0.10) return {t: t('q_good'), k: 'good'};
+  if (st < 0.20) return {t: t('q_ok'), k: 'warning'};
+  return {t: t('q_bad'), k: 'critical'};
 }
 function statusIcon(k){
   if (k === 'good') return '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6.5" style="fill:var(--good)"/><path d="M4 7.2 6.1 9.2 10 5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -967,7 +1211,7 @@ function buildLayout(){
     xl = 'MDS 1'; yl = 'MDS 2';
   } else {
     g.set(pca.g); s.set(pca.s);
-    xl = `Ось 1 · ${pct(pca.explained[0])}`; yl = `Ось 2 · ${pct(pca.explained[1])}`;
+    xl = t('axisPca', 1, pct(pca.explained[0])); yl = t('axisPca', 2, pct(pca.explained[1]));
     if (S.method === 'mds') kind = 'preview';
   }
   if (S.flipX){ for (let k = 0; k < g.length; k += 2) g[k] = -g[k]; for (let k = 0; k < s.length; k += 2) s[k] = -s[k]; }
@@ -1070,10 +1314,10 @@ function drawRings(ctx, W, H){
   ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
   const c = active[L.center];
   if (c){
-    const t = `Кольца — настоящее расстояние от ${c.name}${S.radarScale === 'lin' ? '' : ', шкала √'}`;
-    const w = measure(ctx, FONT_MONO, t);
+    const cap = t('radarCaption', c.name, S.radarScale !== 'lin');
+    const w = measure(ctx, FONT_MONO, cap);
     ctx.fillStyle = T.surface; ctx.globalAlpha = 0.85; ctx.fillRect(8, H - 30, w + 12, 22); ctx.globalAlpha = 1;
-    ctx.fillStyle = T.ink; ctx.fillText(t, 14, H - 14);
+    ctx.fillStyle = T.ink; ctx.fillText(cap, 14, H - 14);
   }
 }
 function paintMap(){
@@ -1085,10 +1329,8 @@ function paintMap(){
   if (!L){
     empty.hidden = false;
     const loading = !samples.length && BASE.status === 'loading' && S.base.pops.length;
-    empty.querySelector('b').textContent = loading ? 'Минутку' : 'Карта пустая';
-    $('mapEmptyText').textContent = samples.length ? 'Все группы скрыты. Включите хотя бы одну в списке групп.'
-      : loading ? 'Загружаю базу Global25…'
-      : 'Отметьте популяции в панели «База Global25» или вставьте свои координаты.';
+    empty.querySelector('b').textContent = t(loading ? 'mapLoadingTitle' : 'mapEmpty');
+    $('mapEmptyText').textContent = t(samples.length ? 'mapHidden' : loading ? 'mapLoading' : 'mapNoData');
     return;
   }
   empty.hidden = true;
@@ -1225,7 +1467,7 @@ function paintMap(){
   // масштабная линейка
   if (!radar){
   const sl = niceStep(110 / view.k), sp = sl * view.k, bx = 14, by = H - 40;
-  const stxt = `${sl.toFixed(decimalsFor(sl))} — расстояние G25`;
+  const stxt = t('scaleBar', sl.toFixed(decimalsFor(sl)));
   ctx.font = FONT_MONO;
   const tw = measure(ctx, FONT_MONO, stxt);
   ctx.fillStyle = T.surface; ctx.globalAlpha = 0.85; ctx.fillRect(bx - 6, by - 18, Math.max(sp, tw) + 12, 30); ctx.globalAlpha = 1;
@@ -1260,22 +1502,22 @@ function showTip(el, wrap, px, py, html){
 // для точки-среднего из базы (популяция или народ) — подпись «Среднее по N образцам…» вместо «1 образец»
 function avgNoteOf(g){
   const one = g.n === 1 ? samples[g.used[0]] : null;
-  return one && one.base && /^среднее/.test(one.id) ? one.id[0].toUpperCase() + one.id.slice(1) : '';
+  return one && one.avg ? avgText(one.avg) : '';
 }
 function toSelected(v, g){
   const sg = S.selected && groupByName.get(S.selected);
   if (!sg || !sg.n || sg === g) return '';
-  return `<br><b>до ${esc(sg.name)}: <span class="mono">${fmt(dist(sg.c, v))}</span></b>`;
+  return `<br><b>${esc(t('toSel', sg.name))}: <span class="mono">${fmt(dist(sg.c, v))}</span></b>`;
 }
 function tipFor(h){
   if (h.type === 'g'){
     const g = active[h.a], nn = nearestActive(g.c, g.a, 1)[0];
-    return `<b>${esc(g.name)}</b><br>${avgNoteOf(g) ? esc(avgNoteOf(g)) : `${g.n} ${plural(g.n, ['образец', 'образца', 'образцов'])} · разброс <span class="mono">${fmt(g.spread)}</span>`}` +
-      (nn ? `<br>ближе всех: ${esc(nn.g.name)} — <span class="mono">${fmt(nn.d)}</span>` : '') + toSelected(g.c, g);
+    return `<b>${esc(g.name)}</b><br>${avgNoteOf(g) ? esc(avgNoteOf(g)) : `${esc(t('nSamples', g.n))} · ${t('spread')} <span class="mono">${fmt(g.spread)}</span>`}` +
+      (nn ? `<br>${t('closest')}: ${esc(nn.g.name)} — <span class="mono">${fmt(nn.d)}</span>` : '') + toSelected(g.c, g);
   }
   const s = samples[h.i], g = active[sampleGroup[h.i]], nn = nearestActive(s.v, g.a, 1)[0];
-  return `<b>${esc(s.label)}</b><br>пул ${esc(g.name)} · до его центра <span class="mono">${fmt(dist(s.v, g.c))}</span>` +
-    (nn ? `<br>ближайший другой пул: ${esc(nn.g.name)} — <span class="mono">${fmt(nn.d)}</span>` : '') + toSelected(s.v, g);
+  return `<b>${esc(s.label)}</b><br>${esc(t('poolCentre', g.name))} <span class="mono">${fmt(dist(s.v, g.c))}</span>` +
+    (nn ? `<br>${t('nearestOtherPool')}: ${esc(nn.g.name)} — <span class="mono">${fmt(nn.d)}</span>` : '') + toSelected(s.v, g);
 }
 
 // указатель: перетаскивание, щипок, наведение, клик
@@ -1342,7 +1584,7 @@ function drawMatrix(){
     const ctx = sizeCanvas(mxCanvas, Math.max(200, wrap.clientWidth - 2), 120);
     ctx.fillStyle = T.surface; ctx.fillRect(0, 0, wrap.clientWidth, 120);
     ctx.fillStyle = T.ink2; ctx.font = '14px "IBM Plex Sans",system-ui,sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G > BIG ? 'Слишком много групп для матрицы — выберите пулы крупнее.' : 'Для матрицы нужно хотя бы две группы.', wrap.clientWidth / 2, 60);
+    ctx.fillText(t(G > BIG ? 'mxTooMany' : 'mxNeed2'), wrap.clientWidth / 2, 60);
     mxGeom = null; $('rampRange').textContent = ''; return;
   }
   const order = leafOrder();
@@ -1409,9 +1651,9 @@ mxCanvas.addEventListener('click', (e) => {
 /* ---------- tree view ---------- */
 function drawTree(){
   const box = $('treeBox'), G = active.length;
-  if (G < 2 || !Dm){ box.innerHTML = '<p class="empty-note">Для дерева нужно хотя бы две группы.</p>'; return; }
+  if (G < 2 || !Dm){ box.innerHTML = `<p class="empty-note">${t('treeNeed2')}</p>`; return; }
   const root = getTree();
-  if (!root){ box.innerHTML = '<p class="empty-note">Слишком много групп для дерева (больше 900). Соберите пулы крупнее.</p>'; return; }
+  if (!root){ box.innerHTML = `<p class="empty-note">${t('treeTooMany')}</p>`; return; }
   const leaves = []; const walk = (n) => { if (n.leaf) leaves.push(n); else { walk(n.l); walk(n.r); } }; walk(root);
   const probe = mxCanvas.getContext('2d');
   let lw = 0; for (const g of active) lw = Math.max(lw, measure(probe, FONT_LABEL, g.name));
@@ -1443,8 +1685,8 @@ function drawTree(){
   const ay = top + leaves.length * rowH + 10, st = niceStep(maxH / 5);
   let axis = `<path d="M${left},${ay}H${x0}" style="stroke:var(--line-strong);fill:none"/>`;
   for (let h = 0; h <= maxH + 1e-12; h += st){ const x = X(h); axis += `<path d="M${x.toFixed(1)},${ay}v5" style="stroke:var(--line-strong)"/><text x="${x.toFixed(1)}" y="${ay + 18}" text-anchor="middle">${h.toFixed(decimalsFor(st))}</text>`; }
-  axis += `<text x="${left}" y="${ay + 36}">среднее расстояние между ветвями</text>`;
-  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Дерево сходства групп"><path d="${path}" style="fill:none;stroke:var(--ink-2);stroke-width:1.3"/>${leafSvg}<g class="axis">${axis}</g></svg>`;
+  axis += `<text x="${left}" y="${ay + 36}">${t('treeAxis')}</text>`;
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('treeAria')}"><path d="${path}" style="fill:none;stroke:var(--ink-2);stroke-width:1.3"/>${leafSvg}<g class="axis">${axis}</g></svg>`;
 }
 $('treeBox').addEventListener('click', (e) => { const el = e.target.closest('[data-g]'); if (el) select(el.dataset.g); });
 $('treeBox').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const el = e.target.closest('[data-g]'); if (el){ e.preventDefault(); select(el.dataset.g); } });
@@ -1452,7 +1694,7 @@ $('treeBox').addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key
 /* ---------- side panels ---------- */
 function renderStats(){
   const N = samples.length, G = active.length, GA = groupsAll.length;
-  $('stats').innerHTML = N ? `${fmtInt(N)} ${plural(N, ['образец', 'образца', 'образцов'])} · ${G}${G !== GA ? ' из ' + GA : ''} ${G !== GA ? plural(GA, ['группы', 'групп', 'групп']) : plural(GA, ['группа', 'группы', 'групп'])} · ${dims} ${dims === 25 ? 'PC' : plural(dims, ['измерение', 'измерения', 'измерений'])}${own.length ? ` · своих ${own.length}` : ''}${S.base.pops.length && S.base.mode !== 'ind' ? (S.base.mode === 'eth' ? ' · база: по народам' : ' · база: средние') : ''}` : 'нет данных';
+  $('stats').innerHTML = N ? esc(t('stats', N, G, GA, dims, own.length, S.base.pops.length ? S.base.mode : 'ind')) : t('noData');
   $('groupCount').textContent = GA ? `${G}/${GA}` : '';
   const isStarter = !own.length && S.base.pops.length === STARTER.length && STARTER.every(n => S.base.pops.includes(n));
   $('startBanner').hidden = S.bannerOff || !isStarter || BASE.status !== 'ready';
@@ -1460,13 +1702,13 @@ function renderStats(){
 function renderParseStatus(){
   const el = $('parseStatus');
   if (!own.length && !parseErrors.length && !baseNote){ el.innerHTML = ''; return; }
-  let html = (own.length || parseErrors.length) ? `Прочитано своих строк: ${fmtInt(own.length)}` : '';
-  if (own.length && ownDims !== 25) html += ` · <b>${ownDims}</b> чисел в строке (у G25 обычно 25)`;
-  if (baseNote) html += (html ? '<br>' : '') + esc(baseNote);
+  let html = (own.length || parseErrors.length) ? esc(t('readOwn', fmtInt(own.length))) : '';
+  if (own.length && ownDims !== 25) html += t('dimsWarn', ownDims);
+  if (baseNote) html += (html ? '<br>' : '') + esc(t('baseNote', baseNote));
   if (parseErrors.length){
-    html += ` · пропущено ${parseErrors.length}<details><summary>Какие строки пропущены</summary><ul>` +
-      parseErrors.slice(0, 40).map(e => `<li>строка ${e.line}: ${esc(e.why)} — ${esc(e.text)}</li>`).join('') +
-      (parseErrors.length > 40 ? `<li>…и ещё ${parseErrors.length - 40}</li>` : '') + '</ul></details>';
+    html += esc(t('skipped', parseErrors.length)) + `<details><summary>${t('whichSkipped')}</summary><ul>` +
+      parseErrors.slice(0, 40).map(e => `<li>${t('rowWord')} ${e.line}: ${esc(t('why_' + e.why[0], e.why[1], e.why[2]))} — ${esc(e.text)}</li>`).join('') +
+      (parseErrors.length > 40 ? `<li>${esc(t('andMore', parseErrors.length - 40))}</li>` : '') + '</ul></details>';
   }
   el.innerHTML = html;
 }
@@ -1474,71 +1716,71 @@ function renderGroupList(){
   const q = $('groupSearch').value.trim().toLowerCase(), hidden = new Set(S.hidden);
   const list = groupsAll.filter(g => !q || g.name.toLowerCase().includes(q));
   $('groupList').innerHTML = list.length ? list.map(g => `<li data-name="${esc(g.name)}" aria-selected="${g.name === S.selected}" class="${g.a < 0 ? 'off' : ''}">
-    <input type="checkbox" class="vis" ${hidden.has(g.name) ? '' : 'checked'} ${g.n ? '' : 'disabled'} aria-label="Учитывать ${esc(g.name)}">
+    <input type="checkbox" class="vis" ${hidden.has(g.name) ? '' : 'checked'} ${g.n ? '' : 'disabled'} aria-label="${esc(t('includeAria', g.name))}">
     ${swatch(g)}
-    <button type="button" class="gname">${esc(g.name)}${g.own ? '<span class="tag">свои</span>' : ''}${g.keys.size > 1 ? `<span class="tag">${g.keys.size} в пуле</span>` : ''}</button>
+    <button type="button" class="gname">${esc(g.name)}${g.own ? `<span class="tag">${t('tagOwn')}</span>` : ''}${g.keys.size > 1 ? `<span class="tag">${esc(t('tagInPool', g.keys.size))}</span>` : ''}</button>
     <span class="n">${g.n}${g.n !== g.members.length ? '/' + g.members.length : ''}</span></li>`).join('')
-    : `<li class="none">${groupsAll.length ? 'Ничего не найдено' : 'Групп пока нет'}</li>`;
+    : `<li class="none">${t(groupsAll.length ? 'nothingFound' : 'noGroups')}</li>`;
 }
 function renderSelected(){
   const el = $('selBody'), g = S.selected ? groupByName.get(S.selected) : null;
   if (!g){
-    el.innerHTML = `<h2>Выбранная группа</h2><p class="hint">Выберите группу на карте или в списке, чтобы увидеть её ближайших соседей во всех ${dims || 25} измерениях</p>`;
+    el.innerHTML = `<h2>${t('selTitle')}</h2><p class="hint">${esc(t('selEmpty', dims || 25))}</p>`;
     return;
   }
   const nExcl = g.members.length - g.n;
-  let html = `<div class="selhead">${swatch(g, 18)}<h3>${esc(g.name)}</h3><button type="button" class="ghost icon" data-act="close" aria-label="Снять выбор" title="Снять выбор"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
-    <p class="meta">${avgNoteOf(g) ? `${esc(avgNoteOf(g))}<br>` : ''}${g.n} ${plural(g.n, ['образец', 'образца', 'образцов'])} в пуле${nExcl ?`, ${nExcl} исключено` : ''}${g.n ? ` · разброс <span class="mono">${fmt(g.spread)}</span>` : ''}${g.keys.size > 1 ? `<br>Объединено: ${[...g.keys].map(esc).join(', ')}` : ''}</p>`;
-  if (g.n && g.a < 0) html += `<p class="note">Группа скрыта и не участвует в карте. <button type="button" data-act="unhide">Включить</button></p>`;
-  html += `<form class="rename" id="renameForm"><label for="renameInput">Название пула</label>
-    <div class="row"><input type="text" id="renameInput" value="${esc(g.name)}" autocomplete="off"><button type="submit">Сохранить</button></div>
-    <span class="hint">Впишите имя другой группы, чтобы объединить их в один пул.${g.renamed ? ' <button type="button" class="ghost" data-act="split" style="min-height:24px;padding:2px 6px;font-size:12px">Разделить обратно</button>' : ''}</span></form>`;
+  let html = `<div class="selhead">${swatch(g, 18)}<h3>${esc(g.name)}</h3><button type="button" class="ghost icon" data-act="close" aria-label="${t('deselect')}" title="${t('deselect')}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <p class="meta">${avgNoteOf(g) ? `${esc(avgNoteOf(g))}<br>` : ''}${esc(t('inPool', g.n))}${nExcl ? esc(t('excludedN', nExcl)) : ''}${g.n ? ` · ${t('spread')} <span class="mono">${fmt(g.spread)}</span>` : ''}${g.keys.size > 1 ? `<br>${t('merged')}: ${[...g.keys].map(esc).join(', ')}` : ''}</p>`;
+  if (g.n && g.a < 0) html += `<p class="note">${t('hiddenNote')} <button type="button" data-act="unhide">${t('enable')}</button></p>`;
+  html += `<form class="rename" id="renameForm"><label for="renameInput">${t('poolName')}</label>
+    <div class="row"><input type="text" id="renameInput" value="${esc(g.name)}" autocomplete="off"><button type="submit">${t('save')}</button></div>
+    <span class="hint">${t('renameHint')}${g.renamed ? ' <button type="button" class="ghost" data-act="split" style="min-height:24px;padding:2px 6px;font-size:12px">' + t('split') + '</button>' : ''}</span></form>`;
   if (g.n && active.length > (g.a >= 0 ? 1 : 0)){
-    html += `<div class="seg" role="group" aria-label="Что показывать"><button type="button" data-near="groups" aria-pressed="${S.nearMode === 'groups'}">Ближайшие группы</button><button type="button" data-near="samples" aria-pressed="${S.nearMode === 'samples'}">Ближайшие образцы</button></div>`;
+    html += `<div class="seg" role="group" aria-label="${t('showWhat')}"><button type="button" data-near="groups" aria-pressed="${S.nearMode === 'groups'}">${t('nearGroups')}</button><button type="button" data-near="samples" aria-pressed="${S.nearMode === 'samples'}">${t('nearSamples')}</button></div>`;
     if (S.nearMode === 'groups'){
       const near = nearestActive(g.c, g.a, 25), mx = near.length ? near[near.length - 1].d : 1;
-      html += `<ol class="near">` + near.map(({g: h, d}) => `<li data-name="${esc(h.name)}" title="Выбрать ${esc(h.name)}">${swatch(h)}<span class="nm">${esc(h.name)}</span><span class="bar"><i style="width:${Math.max(2, d / mx * 100).toFixed(1)}%"></i></span><span class="d">${fmt(d)}</span></li>`).join('') + `</ol>`;
+      html += `<ol class="near">` + near.map(({g: h, d}) => `<li data-name="${esc(h.name)}" title="${esc(t('selectX', h.name))}">${swatch(h)}<span class="nm">${esc(h.name)}</span><span class="bar"><i style="width:${Math.max(2, d / mx * 100).toFixed(1)}%"></i></span><span class="d">${fmt(d)}</span></li>`).join('') + `</ol>`;
     } else {
       const own = new Set(g.members), arr = [];
       for (let i = 0; i < samples.length; i++){ if (sampleGroup[i] < 0 || own.has(i)) continue; arr.push({i, d: dist(samples[i].v, g.c)}); }
       arr.sort((x, y) => x.d - y.d);
-      html += `<ol class="near samples">` + arr.slice(0, 30).map(({i, d}) => { const s = samples[i]; return `<li data-name="${esc(active[sampleGroup[i]].name)}"><span class="nm">${esc(s.label)}<small>пул ${esc(active[sampleGroup[i]].name)}</small></span><span class="d">${fmt(d)}</span></li>`; }).join('') + `</ol>`;
+      html += `<ol class="near samples">` + arr.slice(0, 30).map(({i, d}) => { const s = samples[i]; return `<li data-name="${esc(active[sampleGroup[i]].name)}"><span class="nm">${esc(s.label)}<small>${t('poolWord')} ${esc(active[sampleGroup[i]].name)}</small></span><span class="d">${fmt(d)}</span></li>`; }).join('') + `</ol>`;
     }
-    html += `<div class="row small"><button type="button" data-act="copyNear">Копировать список</button></div>`;
+    html += `<div class="row small"><button type="button" data-act="copyNear">${t('copyList')}</button></div>`;
   }
   // образцы пула
   const rows = g.members.map(i => ({i, d: dist(samples[i].v, g.c)})).sort((x, y) => y.d - x.d);
   const usedD = rows.filter(r => !S.excluded.includes(samples[r.i].uid)).map(r => r.d).sort((x, y) => x - y);
   const med = usedD.length ? usedD[Math.floor(usedD.length / 2)] : 0;
   const excl = new Set(S.excluded);
-  html += `<details class="members"${g.members.length <= 12 ? ' open' : ''}><summary>Образцы в пуле (${g.members.length}) — снимите галочку, чтобы исключить выброс</summary><ul class="mlist">` +
+  html += `<details class="members"${g.members.length <= 12 ? ' open' : ''}><summary>${esc(t('membersSummary', g.members.length))}</summary><ul class="mlist">` +
     rows.slice(0, 400).map(({i, d}) => { const s = samples[i], off = excl.has(s.uid), out = !off && g.n >= 4 && d > 2.5 * med;
-      return `<li class="${off ? 'out' : ''}"><input type="checkbox" id="m_${i}" data-uid="${esc(s.uid)}" ${off ? '' : 'checked'}><label for="m_${i}">${esc(s.id || s.label)}${s.pop !== g.name ? ` <span class="muted">${esc(s.pop)}</span>` : ''}</label>${out ? '<span class="flag" title="Далеко от центра пула: больше 2,5 медианы">выброс?</span>' : '<span></span>'}<span class="d">${fmt(d)}</span></li>`; }).join('') +
-    (rows.length > 400 ? `<li><span></span><span class="muted">…ещё ${rows.length - 400}</span></li>` : '') + `</ul></details>`;
+      return `<li class="${off ? 'out' : ''}"><input type="checkbox" id="m_${i}" data-uid="${esc(s.uid)}" ${off ? '' : 'checked'}><label for="m_${i}">${esc(s.avg ? avgText(s.avg) : (s.id || s.label))}${s.pop !== g.name ? ` <span class="muted">${esc(s.pop)}</span>` : ''}</label>${out ? `<span class="flag" title="${t('outlierTitle')}">${t('outlier')}</span>` : '<span></span>'}<span class="d">${fmt(d)}</span></li>`; }).join('') +
+    (rows.length > 400 ? `<li><span></span><span class="muted">${esc(t('moreN', rows.length - 400))}</span></li>` : '') + `</ul></details>`;
   el.innerHTML = html;
 }
 function renderFit(){
   const cur = S.method;
   const rows = [
-    ['mds', 'MDS', fits.mds, mds ? null : (Dm ? 'считается…' : '—')],
-    ['pca', `PCA, оси 1–2`, fits.pca, null],
-    ['raw', `PC${S.axX + 1} / PC${S.axY + 1} как в Vahaduo`, fits.raw, null],
+    ['mds', 'MDS', fits.mds, mds ? null : (Dm ? t('computing') : '—')],
+    ['pca', t('rowPca'), fits.pca, null],
+    ['raw', t('rowRaw', S.axX + 1, S.axY + 1), fits.raw, null],
   ];
-  $('fitTable').innerHTML = `<thead><tr><th>Метод</th><th>Оценка</th><th class="num">stress</th><th class="num">r</th></tr></thead><tbody>` +
+  $('fitTable').innerHTML = `<thead><tr><th>${t('thMethod')}</th><th>${t('thScore')}</th><th class="num">stress</th><th class="num">r</th></tr></thead><tbody>` +
     rows.map(([k, name, f, alt]) => { const s = f && statusOf(f.stress);
-      return `<tr class="${k === cur ? 'cur' : ''}"><td>${name}${k === cur ? ' <span class="muted">· сейчас</span>' : ''}</td><td>${s ? `<span class="status-ico">${statusIcon(s.k)}${s.t}</span>` : `<span class="muted">${alt || (active.length < 3 ? 'нужно 3+ группы' : '—')}</span>`}</td><td class="num">${f ? fmt(f.stress, 3) : ''}</td><td class="num">${f ? fmt(f.r, 3) : ''}</td></tr>`; }).join('') + '</tbody>';
+      return `<tr class="${k === cur ? 'cur' : ''}"><td>${name}${k === cur ? ` <span class="muted">· ${t('now')}</span>` : ''}</td><td>${s ? `<span class="status-ico">${statusIcon(s.k)}${s.t}</span>` : `<span class="muted">${alt || (active.length < 3 ? t('need3') : '—')}</span>`}</td><td class="num">${f ? fmt(f.stress, 3) : ''}</td><td class="num">${f ? fmt(f.r, 3) : ''}</td></tr>`; }).join('') + '</tbody>';
   const f = cur === 'mds' ? fits.mds : fits[cur];
   const s = f && statusOf(f.stress);
-  $('fitChip').innerHTML = s ? `${statusIcon(s.k)}Точность: ${s.t} · stress <span class="mono">${fmt(f.stress, 3)}</span>` : (cur === 'mds' && Dm && !mds ? 'Считаю MDS…' : active.length > BIG ? 'Слишком много групп для оценки' : 'Точность: нужно 3+ группы');
+  $('fitChip').innerHTML = s ? `${statusIcon(s.k)}${esc(t('chipQ', s.t))} <span class="mono">${fmt(f.stress, 3)}</span>` : (cur === 'mds' && Dm && !mds ? t('busy') : active.length > BIG ? t('chipTooMany') : t('chipNeed3'));
   const notes = {
-    mds: 'MDS расставляет центры пулов так, чтобы расстояния на плоскости были максимально близки к настоящим 25-мерным. Облака образцов вокруг центра показаны в осях PCA. Масштабная линейка в единицах G25. Колесо мыши приближает, «Пересчитать по кадру» перестраивает карту только для видимых групп, а «Радар» показывает точные расстояния от одной группы.',
-    pca: `PCA, пересчитанный по центрам загруженных групп: две оси с наибольшим разбросом (${pca ? pct(pca.explained[0]) + ' + ' + pct(pca.explained[1]) : '—'} дисперсии). Остальные измерения скрыты, поэтому далёкие группы могут оказаться рядом.`,
-    raw: `Две исходные колонки координат — PC${S.axX + 1} и PC${S.axY + 1}. Так рисует Vahaduo: ${Math.max(0, dims - 2)} из ${dims} измерений не видны, и близость на картинке часто обманчива.`
+    mds: t('noteMds'),
+    pca: t('notePca', pca ? pct(pca.explained[0]) + ' + ' + pct(pca.explained[1]) : '—'),
+    raw: t('noteRaw', S.axX + 1, S.axY + 1, Math.max(0, dims - 2), dims)
   };
   if (cur === 'radar'){
     const c = S.selected && groupByName.get(S.selected);
-    $('fitChip').innerHTML = `${statusIcon('good')}Расстояния от центра точные`;
-    $('methodNote').textContent = `Радар: в центре ${c ? c.name : 'выбранная группа'}. Каждая группа стоит на настоящем 25-мерном расстоянии от неё, сверяйтесь с подписанными кольцами${S.radarScale === 'lin' ? '' : ' (шкала √ раздвигает ближних соседей)'}. Направление взято с карты MDS, а расстояния между остальными группами здесь не сохраняются. Сначала в кадре ${RADAR_FIT} ближайших групп, отдалите колесом мыши, чтобы увидеть всех. Нажмите на любую группу, чтобы поставить её в центр.`;
+    $('fitChip').innerHTML = `${statusIcon('good')}${t('radarExact')}`;
+    $('methodNote').textContent = t('noteRadar', c ? c.name : '', S.radarScale !== 'lin', RADAR_FIT);
   } else $('methodNote').textContent = notes[cur];
   drawShepard();
 }
@@ -1549,7 +1791,7 @@ function drawShepard(){
   const G = active.length;
   const g = (S.method === 'mds' || S.method === 'radar') ? (mds && mds.g) : S.method === 'pca' ? (pca && pca.g) : (Dm ? rawCentroids() : null);
   ctx.font = FONT_MONO; ctx.fillStyle = T.muted;
-  if (!Dm || G < 3 || !g){ ctx.textAlign = 'center'; ctx.fillText(G < 3 ? 'нужно 3+ группы' : 'считается…', w / 2, h / 2); return; }
+  if (!Dm || G < 3 || !g){ ctx.textAlign = 'center'; ctx.fillText(t(G < 3 ? 'need3' : 'computing'), w / 2, h / 2); return; }
   const padL = 40, padB = 30, padT = 8, padR = 8, pw = w - padL - padR, ph = h - padT - padB;
   let mt = 0, md = 0;
   const pairs = [];
@@ -1572,8 +1814,8 @@ function drawShepard(){
   for (let v = 0; v <= m; v += st) ctx.fillText(v.toFixed(dec), X(v), padT + ph + 4);
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let v = 0; v <= m; v += st) ctx.fillText(v.toFixed(dec), padL - 4, Y(v));
-  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText('настоящее →', padL + pw, h - 1);
-  ctx.save(); ctx.translate(10, padT); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('на карте →', 0, 0); ctx.restore();
+  ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(t('shepTrue'), padL + pw, h - 1);
+  ctx.save(); ctx.translate(10, padT); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(t('shepMap'), 0, 0); ctx.restore();
   ctx.strokeStyle = T.lineStrong; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(m), Y(m)); ctx.stroke(); ctx.setLineDash([]);
   ctx.fillStyle = T.ink2; ctx.globalAlpha = 0.35;
   for (const [t, d, s] of pairs) if (!s){ ctx.beginPath(); ctx.arc(X(t), Y(d), 2, 0, Math.PI * 2); ctx.fill(); }
@@ -1595,7 +1837,7 @@ function renderLegend(){
   for (const g of groupsAll){ let r = by.get(g.region); if (!r){ r = {on: 0}; by.set(g.region, r); } if (g.a >= 0) r.on++; }
   el.innerHTML = ['own', ...REGION_ORDER, 'other'].filter(r => by.has(r)).map(r => {
     const st = REGION_STYLE[r], on = by.get(r).on;
-    return `<button type="button" class="rchip" data-region="${r}" aria-pressed="${on > 0}" title="${on > 0 ? 'Скрыть' : 'Показать'}: ${esc(regionName(r))}">${swatch({ci: st.c, shape: st.shape, hollow: !!st.hollow})}${esc(regionName(r))}<span class="n">${on}</span></button>`;
+    return `<button type="button" class="rchip" data-region="${r}" aria-pressed="${on > 0}" title="${t(on > 0 ? 'hide' : 'show')}: ${esc(regionName(r))}">${swatch({ci: st.c, shape: st.shape, hollow: !!st.hollow})}${esc(regionName(r))}<span class="n">${on}</span></button>`;
   }).join('');
   el.hidden = false;
 }
@@ -1618,7 +1860,7 @@ function compose(refit = true){
   baseNote = '';
   let base = [];
   if (BASE.status === 'ready' && S.base.pops.length){
-    if (own.length && ownDims !== 25) baseNote = `В ваших строках ${ownDims} чисел, а в базе 25, поэтому база сейчас не показана.`;
+    if (own.length && ownDims !== 25) baseNote = ownDims;
     else base = baseSelection();
   }
   samples = own.concat(base);
@@ -1667,7 +1909,7 @@ function setTab(t){
 async function copyText(text, btn){
   try {
     await navigator.clipboard.writeText(text);
-    if (btn){ const old = btn.textContent; btn.textContent = 'Скопировано'; setTimeout(() => { btn.textContent = old; }, 1400); }
+    if (btn){ const old = btn.textContent; btn.textContent = t('copied'); setTimeout(() => { btn.textContent = old; }, 1400); }
   } catch (e) {
     $('copyText').value = text; $('copyBox').hidden = false; $('copyText').focus(); $('copyText').select();
   }
@@ -1719,12 +1961,12 @@ $('toastUndo').onclick = () => { if (undoHidden){ S.hidden = undoHidden; undoHid
 $('focusView').onclick = () => {
   if (!L) return;
   const inView = active.filter(g => { const x = SX(L.g[2 * g.a]), y = SY(L.g[2 * g.a + 1]); return x >= 0 && x <= mapW && y >= 0 && y <= mapH; });
-  if (inView.length === active.length){ showToast('В кадре и так все группы. Приблизьте нужную область колесом мыши или кнопкой «+», потом нажмите ещё раз.'); return; }
-  if (inView.length < 2){ showToast('В кадре меньше двух групп. Отдалите карту и попробуйте снова.'); return; }
+  if (inView.length === active.length){ showToast(t('toastAll')); return; }
+  if (inView.length < 2){ showToast(t('toastFew')); return; }
   const prev = S.hidden.slice(), keep = new Set(inView.map(g => g.name));
   S.hidden = [...new Set(S.hidden.concat(active.filter(g => !keep.has(g.name)).map(g => g.name)))];
   regroup(); afterData();
-  showToast(`Карта пересчитана для ${inView.length} ${plural(inView.length, ['группы', 'групп', 'групп'])} в кадре, остальные скрыты.`, prev);
+  showToast(t('toastRefit', inView.length), prev);
 };
 document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
 $('axX').onchange = (e) => { S.axX = +e.target.value; fits.raw = fidelity(rawCentroids()); buildLayout(); renderFit(); fitView(); save(); };
@@ -1762,7 +2004,7 @@ selBody.addEventListener('click', (e) => {
     let text;
     if (S.nearMode === 'groups') text = nearestActive(g.c, g.a).map(({g: h, d}) => `${h.name}\t${d.toFixed(6)}`).join('\n');
     else { const own = new Set(g.members), arr = []; for (let i = 0; i < samples.length; i++){ if (sampleGroup[i] < 0 || own.has(i)) continue; arr.push([samples[i].label, dist(samples[i].v, g.c)]); } arr.sort((x, y) => x[1] - y[1]); text = arr.slice(0, 200).map(([l, d]) => `${l}\t${d.toFixed(6)}`).join('\n'); }
-    copyText(`Расстояния от ${g.name}\n` + text, act);
+    copyText(t('copyNearHeader', g.name) + '\n' + text, act);
   }
 });
 selBody.addEventListener('submit', (e) => {
@@ -1788,18 +2030,13 @@ const itemByName = (n) => S.base.mode === 'eth' ? BASE.peopleByName.get(n) : BAS
 const itemPops = (it) => it.pops ? it.pops.map(p => p.name) : [it.name];
 const itemOn = (it, sel) => it.pops ? it.pops.some(p => sel.has(p.name)) : sel.has(it.name);
 const itemCount = (it) => it.pops ? it.n : it.samples.length;
-const MODE_HINT = {
-  ind: 'Каждый образец отдельно, на карте они собираются в пулы по названию популяции',
-  avg: 'Одна точка на популяцию: Turkish_Kayseri и Turkish_Antalya — разные точки',
-  eth: 'Одна точка на народ: все турецкие группы сливаются в одно среднее Turkish. Группы-выбросы (_o) не учитываются.'
-};
 function fillRegionSelect(){
   const items = baseItems(), cnt = {};
   for (const it of items) cnt[it.region] = (cnt[it.region] || 0) + 1;
   const eu = REGION_ORDER.filter(r => r.startsWith('eu-')).reduce((a, r) => a + (cnt[r] || 0), 0);
-  let html = `<option value="">Все регионы (${items.length})</option><option value="eu">Вся Европа (${eu})</option>`;
-  for (const r of REGION_ORDER) if (cnt[r]) html += `<option value="${r}">${r.startsWith('eu-') ? '    ' : ''}${REGIONS.names[r]} (${cnt[r]})</option>`;
-  if (cnt.other) html += `<option value="other">Прочие (${cnt.other})</option>`;
+  let html = `<option value="">${esc(t('allRegions', items.length))}</option><option value="eu">${esc(t('allEurope', eu))}</option>`;
+  for (const r of REGION_ORDER) if (cnt[r]) html += `<option value="${r}">${r.startsWith('eu-') ? '    ' : ''}${esc(regionName(r))} (${cnt[r]})</option>`;
+  if (cnt.other) html += `<option value="other">${t('regionOther')} (${cnt.other})</option>`;
   const sel = $('baseRegion'); sel.innerHTML = html; sel.value = S.baseRegion || '';
   if (sel.value !== (S.baseRegion || '')) { S.baseRegion = ''; sel.value = ''; }
 }
@@ -1811,27 +2048,27 @@ function renderBaseMeta(){
   const busy = BASE.status !== 'ready';
   for (const id of ['baseAddAll', 'baseRemoveAll', 'baseStarter', 'baseClear', 'baseRegion', 'baseSearch']) $(id).disabled = busy;
   document.querySelectorAll('#baseMode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.bm === S.base.mode)));
-  $('baseModeHint').textContent = MODE_HINT[S.base.mode] || '';
-  if (BASE.status === 'error'){ $('baseStatus').textContent = `Не удалось загрузить базу: ${BASE.error}. Свои координаты можно вставить ниже.`; $('baseCount').textContent = ''; return; }
-  if (busy){ $('baseStatus').textContent = 'Загружаю базу Global25 (3 МБ)…'; $('baseCount').textContent = ''; return; }
+  $('baseModeHint').textContent = t('modeHint_' + S.base.mode);
+  if (BASE.status === 'error'){ $('baseStatus').textContent = t('baseError', BASE.error); $('baseCount').textContent = ''; return; }
+  if (busy){ $('baseStatus').textContent = t('baseLoading'); $('baseCount').textContent = ''; return; }
   const sel = new Set(S.base.pops), items = filteredBase(), inSel = items.filter(it => itemOn(it, sel)).length;
   const onMap = baseItems().filter(it => itemOn(it, sel)).length;
   const nP = BASE.pops.length, nE = BASE.peoples.length;
-  $('baseStatus').textContent = `${fmtInt(BASE.total)} ${plural(BASE.total, ['образец', 'образца', 'образцов'])} · ${fmtInt(nP)} ${plural(nP, ['популяция', 'популяции', 'популяций'])} · ${fmtInt(nE)} ${plural(nE, ['народ', 'народа', 'народов'])}`;
-  $('baseCount').textContent = `${onMap} на карте`;
-  $('baseAddAll').textContent = `Добавить найденные (${items.length - inSel})`;
-  $('baseRemoveAll').textContent = `Убрать найденные (${inSel})`;
+  $('baseStatus').textContent = t('baseStats', BASE.total, nP, nE);
+  $('baseCount').textContent = t('onMap', onMap);
+  $('baseAddAll').textContent = t('addFound', items.length - inSel);
+  $('baseRemoveAll').textContent = t('removeFound', inSel);
   $('baseAddAll').disabled = items.length === inSel; $('baseRemoveAll').disabled = !inSel;
 }
 function renderBaseList(){
   const list = $('baseList');
-  if (BASE.status !== 'ready'){ list.innerHTML = `<li class="none">${BASE.status === 'error' ? 'База недоступна' : 'Загрузка…'}</li>`; return; }
+  if (BASE.status !== 'ready'){ list.innerHTML = `<li class="none">${t(BASE.status === 'error' ? 'baseUnavailable' : 'loading')}</li>`; return; }
   const sel = new Set(S.base.pops), items = filteredBase(), eth = S.base.mode === 'eth';
   list.innerHTML = items.length ? items.map(it => {
     const np = it.pops ? it.pops.length : 1;
-    const title = (REGIONS.names[it.region] || 'Прочие') + (eth ? ` · ${np} ${plural(np, ['популяция', 'популяции', 'популяций'])}, ${it.n} ${plural(it.n, ['образец', 'образца', 'образцов'])} в среднем` : '');
-    return `<li title="${esc(title)}"><label><input type="checkbox" data-item="${esc(it.name)}"${itemOn(it, sel) ? ' checked' : ''}><span class="gname">${esc(it.name)}${eth && np > 1 ? `<span class="tag">${np} поп.</span>` : ''}</span></label><span class="n">${itemCount(it)}</span></li>`;
-  }).join('') : '<li class="none">Ничего не найдено</li>';
+    const title = regionName(it.region) + (eth ? t('itemPeopleTitle', np, it.n) : '');
+    return `<li title="${esc(title)}"><label><input type="checkbox" data-item="${esc(it.name)}"${itemOn(it, sel) ? ' checked' : ''}><span class="gname">${esc(it.name)}${eth && np > 1 ? `<span class="tag">${esc(t('tagPops', np))}</span>` : ''}</span></label><span class="n">${itemCount(it)}</span></li>`;
+  }).join('') : `<li class="none">${t('nothingFound')}</li>`;
 }
 function renderBase(){ renderBaseMeta(); renderBaseList(); }
 function setBasePops(list, keepList){
@@ -1856,8 +2093,43 @@ $('baseStarter').onclick = () => setBasePops(STARTER.filter(n => BASE.byName.has
 $('baseClear').onclick = () => setBasePops([]);
 document.querySelectorAll('#baseMode button').forEach(b => { b.onclick = () => { S.base.mode = b.dataset.bm; if (BASE.status === 'ready') fillRegionSelect(); renderBase(); compose(); }; });
 
+// язык и тема
+const ICON_MOON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+const ICON_SUN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+function isDark(){
+  const a = document.documentElement.getAttribute('data-theme');
+  if (a === 'dark' || a === 'light') return a === 'dark';
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function renderThemeBtn(){
+  const b = $('themeBtn'); if (!b) return;
+  const dark = isDark(), label = t(dark ? 'themeLight' : 'themeDark');
+  b.innerHTML = dark ? ICON_SUN : ICON_MOON; b.title = label; b.setAttribute('aria-label', label);
+}
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('#langSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+  $('bannerText').innerHTML = t('banner', STARTER.length);
+  renderThemeBtn();
+}
+function setLang(l){
+  if (l === LANG) return;
+  LANG = l; S.lang = l;
+  applyStatic();
+  if (BASE.status === 'ready') fillRegionSelect();
+  renderBase(); buildLayout(); renderAll(); save();
+}
+document.querySelectorAll('#langSeg button').forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
+$('themeBtn').onclick = () => { S.theme = isDark() ? 'light' : 'dark'; document.documentElement.setAttribute('data-theme', S.theme); renderThemeBtn(); save(); };
+
 // тема и размеры
-const onTheme = () => { readTheme(); labelW.clear(); renderFit(); renderViews(); renderSelected(); };
+const onTheme = () => { readTheme(); labelW.clear(); renderFit(); renderViews(); renderSelected(); renderThemeBtn(); };
 try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onTheme); } catch (e) {}
 new MutationObserver(onTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'class', 'style']});
 new ResizeObserver(() => { if (S.tab === 'map') resizeMap(); }).observe(mapWrap);
@@ -1881,7 +2153,10 @@ if (saved){
 }
 if (!saved || !saved.base || !Array.isArray(saved.base.pops)) S.base = {mode: 'ind', pops: STARTER.slice()};
 if (!['ind', 'avg', 'eth'].includes(S.base.mode)) S.base.mode = 'ind';
-$('bannerText').innerHTML = `<b>Стартовый набор:</b> ${STARTER.length} ${plural(STARTER.length, ['популяция', 'популяции', 'популяций'])} Западной Евразии. Другие популяции добавляются в панели «База Global25» слева`;
+LANG = (S.lang === 'ru' || S.lang === 'en') ? S.lang : detectLang();
+if (S.theme === 'dark' || S.theme === 'light') document.documentElement.setAttribute('data-theme', S.theme);
+readTheme();
+applyStatic();
 $('groupMode').value = S.groupMode;
 opt('optSamples', 'samples'); opt('optLabels', 'labels'); opt('optLinks', 'links'); opt('optHulls', 'hulls');
 document.querySelectorAll('#methodSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === S.method)));
@@ -1892,7 +2167,7 @@ $('optRegionColors').checked = !!S.regionColors;
 $('input').value = startText;
 renderBase();
 build(startText);
-if (saved && saved.tooBig && !startText) $('parseStatus').textContent = 'Прошлые данные были слишком большими для автосохранения — вставьте их снова.';
+if (saved && saved.tooBig && !startText) $('parseStatus').textContent = t('tooBig');
 setTab(S.tab || 'map');
 loadBase().then(() => {
   if (BASE.status === 'ready'){ S.base.pops = S.base.pops.filter(n => BASE.byName.has(n)); fillRegionSelect(); }
