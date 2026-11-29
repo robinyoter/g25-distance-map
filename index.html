@@ -2025,7 +2025,13 @@ function geoPick(name){
   const p = BASE.status === 'ready' && BASE.byName.get(name);
   return p ? {name: p.name, v: baseAvg(p).v, group: false} : null;
 }
-function geoTarget(){ return geoPick(S.geo.target) || geoPick(S.selected); }
+function geoTarget(){
+  const t0 = geoPick(S.geo.target) || geoPick(S.selected);
+  if (t0) return t0;
+  // ничего не выбрано: свой образец, иначе первая группа стартового набора (как у радара)
+  const g = active.find(x => x.own) || groupByName.get(STARTER[0]) || active[0];
+  return (g && geoPick(g.name)) || geoPick(STARTER[0]);
+}
 function geoDistances(tg){
   const pts = geoPoints();
   let sum = 0; for (let k = 0; k < tg.v.length; k++) sum += tg.v[k] * (k + 1);
