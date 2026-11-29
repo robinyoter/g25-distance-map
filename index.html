@@ -195,6 +195,23 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .treewrap svg .axis text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
 .empty-note{margin:0;padding:40px 20px;text-align:center;color:var(--muted)}
 
+/* карта мира */
+#geo{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
+#geo.grabbing{cursor:grabbing}
+.geo-target{max-width:260px}
+.axis-pick input[type=number]{width:80px;min-height:28px;padding:3px 8px;font:12px/16px var(--f-mono);color:var(--ink);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:8px}
+.axis-pick input[type=number]:disabled{color:var(--muted);background:var(--surface-2)}
+.axis-pick input[type=range]{width:128px;accent-color:var(--ink);margin:0}
+.geohead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 24px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.geohead b{display:block;font:500 15px/20px var(--f-body);color:var(--ink);overflow-wrap:anywhere}
+.geohead .stats{font-size:12px;line-height:16px;color:var(--muted)}
+.geoext{display:flex;flex-wrap:wrap;gap:4px 24px;font-size:13px;line-height:20px;color:var(--ink)}
+.geoext small{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+.geoext .d{font:12px/16px var(--f-mono);color:var(--ink-2);margin-left:8px;font-variant-numeric:tabular-nums}
+.geo-ramp{width:200px}
+.tip .muted-inv{opacity:.7}
+
 /* выбранная группа */
 .selhead{display:flex;align-items:flex-start;gap:12px}
 .selhead .sw{margin-top:5px}
@@ -334,6 +351,7 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
       <button type="button" role="tab" id="tab-map" data-tab="map" aria-selected="true" data-i18n="tabMap">Карта</button>
       <button type="button" role="tab" id="tab-matrix" data-tab="matrix" aria-selected="false" data-i18n="tabMatrix">Матрица расстояний</button>
       <button type="button" role="tab" id="tab-tree" data-tab="tree" aria-selected="false" data-i18n="tabTree">Дерево</button>
+      <button type="button" role="tab" id="tab-geo" data-tab="geo" aria-selected="false" data-i18n="tabGeo">Карта мира</button>
     </div>
 
     <div id="view-map">
@@ -397,6 +415,44 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
     <div id="view-tree" hidden>
       <div class="toolbar"><span class="muted" style="font-size:13px" data-i18n="treeNote">UPGMA по расстояниям между центрами пулов, шкала внизу — среднее расстояние между ветвями</span></div>
       <div class="treewrap" id="treeBox"></div>
+    </div>
+
+    <div id="view-geo" hidden>
+      <div class="toolbar">
+        <label class="axis-pick"><span data-i18n="geoArea">Область</span><select id="geoRegion"></select></label>
+        <label class="axis-pick"><span data-i18n="geoTargetLbl">Цель</span><select id="geoTargetSel" class="geo-target"></select></label>
+        <div class="checks">
+          <label data-i18n-title="geoPointsTitle" title="Места, откуда взяты популяции базы"><input type="checkbox" id="geoPoints"> <span data-i18n="geoPoints">Точки</span></label>
+          <label><input type="checkbox" id="geoLabels"> <span data-i18n="geoLabels">Подписи ближайших</span></label>
+          <label><input type="checkbox" id="geoBorders"> <span data-i18n="geoBorders">Границы</span></label>
+        </div>
+        <span class="tool-gap"></span>
+        <button type="button" id="geoPng" data-i18n-title="geoPngTitle" title="Скачать карту картинкой"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>PNG</span></button>
+      </div>
+      <div class="toolbar">
+        <span class="axis-pick"><span data-i18n="geoScaleLbl">Шкала</span>
+          <input type="number" id="geoLo" step="0.005" min="0" aria-label="min"><span>–</span><input type="number" id="geoHi" step="0.005" min="0" aria-label="max">
+        </span>
+        <div class="checks"><label data-i18n-title="geoAutoTitle" title="Красный — самая близкая популяция в области, синий — две трети популяций области и дальше"><input type="checkbox" id="geoAuto"> <span data-i18n="geoAuto">Авто</span></label></div>
+        <label class="axis-pick" data-i18n-title="geoSmoothTitle" title="Радиус, на котором соседние популяции смешиваются в один цвет"><span data-i18n="geoSmooth">Сглаживание</span>
+          <input type="range" id="geoSigma" min="100" max="1000" step="50"><span class="mono" id="geoSigmaVal"></span></label>
+      </div>
+      <div class="geohead">
+        <div><b id="geoTitle"></b><span class="stats" id="geoStats"></span></div>
+        <div class="geoext"><span><small data-i18n="geoClosest">Ближе всего</small><span id="geoClosest">—</span></span><span><small data-i18n="geoFarthest">Дальше всего</small><span id="geoFarthest">—</span></span></div>
+      </div>
+      <div class="mapwrap" id="geoWrap">
+        <canvas id="geo" aria-label="Карта мира: генетическое расстояние от цели" data-i18n-aria="geoAria"></canvas>
+        <div class="mapctl">
+          <button type="button" id="geoZoomIn" data-i18n-aria="zoomIn" data-i18n-title="zoomIn" aria-label="Приблизить" title="Приблизить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg></button>
+          <button type="button" id="geoZoomOut" data-i18n-aria="zoomOut" data-i18n-title="zoomOut" aria-label="Отдалить" title="Отдалить"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="geoZoomFit" data-i18n-aria="geoFit" data-i18n-title="geoFit" aria-label="Вся область" title="Вся область"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+        </div>
+        <div class="empty" id="geoEmpty" hidden><div><b></b><span id="geoEmptyText"></span></div></div>
+        <div class="tip" id="geoTip" hidden></div>
+      </div>
+      <div class="legend"><span data-i18n="geoCloser">ближе</span><span class="ramp geo-ramp" id="geoRamp"></span><span data-i18n="geoFarther">дальше</span><span class="mono" id="geoRange"></span></div>
+      <div class="mapfoot"><p data-i18n="geoNote"></p></div>
     </div>
   </section>
 
@@ -491,7 +547,26 @@ const I18N = {
     poolP1: 'По первому слову: Russian_Kursk → Russian', poolSample: 'Каждый образец отдельно',
     showAll: 'Показать все', hideAll: 'Скрыть все', resetRenames: 'Сбросить объединения', groupsAria: 'Список групп',
     groupsHint: 'Чтобы объединить группы, выберите одну и дайте ей имя другой',
-    tabMap: 'Карта', tabMatrix: 'Матрица расстояний', tabTree: 'Дерево',
+    tabMap: 'Карта', tabMatrix: 'Матрица расстояний', tabTree: 'Дерево', tabGeo: 'Карта мира',
+    geoArea: 'Область', geoTargetLbl: 'Цель', geoPoints: 'Точки', geoPointsTitle: 'Места, откуда взяты популяции базы',
+    geoLabels: 'Подписи ближайших', geoBorders: 'Границы', geoScaleLbl: 'Шкала', geoAuto: 'Авто',
+    geoAutoTitle: 'Красный — самая близкая популяция в области, синий — две трети популяций области и дальше',
+    geoSmooth: 'Сглаживание', geoSmoothTitle: 'Радиус, на котором соседние популяции смешиваются в один цвет',
+    geoKm: (n) => `${n} км`, geoPngTitle: 'Скачать карту картинкой', geoFit: 'Вся область',
+    geoClosest: 'Ближе всего', geoFarthest: 'Дальше всего', geoCloser: 'ближе', geoFarther: 'дальше',
+    geoLoading: 'Загружаю карту мира…', geoErrTitle: 'Карта мира не загрузилась',
+    geoErr: (e) => `Для этой вкладки нужен интернет: библиотеки карты загружаются с jsDelivr (${e})`,
+    geoBaseErr: 'База G25 не загрузилась', geoNoTarget: 'Нет цели',
+    geoNoTargetText: 'Выберите группу в списке слева или популяцию в поле «Цель»',
+    geoNotG25: 'Карта мира работает только с координатами G25 из 25 PC',
+    geoStats: (n, dia, out, lo, hi) => `${fmtInt(n)} ${P(n, ['популяция', 'популяции', 'популяций'])} на карте · не показаны ${dia} ${P(dia, ['диаспора', 'диаспоры', 'диаспор'])} и ${out} ${P(out, ['выброс', 'выброса', 'выбросов'])} · шкала ${lo}–${hi}`,
+    geoTipDist: (n) => `Расстояние до ${n}`, geoTipClick: 'Нажмите, чтобы сделать целью',
+    geoTipHere: 'Здесь по сглаженной карте', geoTipNearest: (n, km) => `Ближайшая популяция — ${n}, ${km} км`,
+    geoOptGroups: 'Ваши группы', geoOptBase: 'Популяции базы', geoAria: 'Карта мира: генетическое расстояние от цели',
+    geoNote: 'Цвет суши — генетическое расстояние от цели до популяций базы. Каждая точка берёт среднее ближайших популяций с весом по километрам, радиус задаёт «Сглаживание». Где популяций нет на сотни километров, цвет бледнее. Диаспоры (евреи, цыгане, африканеры и другие) и выбросы не участвуют. Места популяций указаны по происхождению народа и приблизительны. Колесо мыши — масштаб, перетаскивание — сдвиг, клик по точке — новая цель.',
+    geoR_world: 'Весь мир', geoR_weur: 'Западная Евразия', geoR_europe: 'Европа', geoR_mena: 'Ближний Восток и Северная Африка',
+    geoR_cau: 'Кавказ', geoR_casia: 'Средняя Азия', geoR_sasia: 'Южная Азия', geoR_easia: 'Восточная Азия', geoR_sib: 'Сибирь',
+    geoR_afr: 'Африка', geoR_amer: 'Америка', geoR_ocean: 'Юго-Восточная Азия и Океания',
     methodAria: 'Метод карты',
     mMds: 'MDS · точные расстояния', mMdsTitle: 'Сохраняет расстояния во всех 25 измерениях',
     mRadar: 'Радар', mRadarTitle: 'Выбранная группа в центре, остальные на настоящем расстоянии от неё',
@@ -601,7 +676,26 @@ const I18N = {
     poolP1: 'By first word: Russian_Kursk → Russian', poolSample: 'Every sample separately',
     showAll: 'Show all', hideAll: 'Hide all', resetRenames: 'Reset merges', groupsAria: 'Group list',
     groupsHint: 'To merge groups, select one and give it the name of another',
-    tabMap: 'Map', tabMatrix: 'Distance matrix', tabTree: 'Tree',
+    tabMap: 'Map', tabMatrix: 'Distance matrix', tabTree: 'Tree', tabGeo: 'World map',
+    geoArea: 'Area', geoTargetLbl: 'Target', geoPoints: 'Points', geoPointsTitle: 'Where the base populations come from',
+    geoLabels: 'Nearest labels', geoBorders: 'Borders', geoScaleLbl: 'Scale', geoAuto: 'Auto',
+    geoAutoTitle: 'Red is the closest population in the area, blue covers two thirds of the area’s populations and beyond',
+    geoSmooth: 'Smoothing', geoSmoothTitle: 'Radius over which neighbouring populations blend into one colour',
+    geoKm: (n) => `${n} km`, geoPngTitle: 'Download the map as an image', geoFit: 'Whole area',
+    geoClosest: 'Closest', geoFarthest: 'Farthest', geoCloser: 'closer', geoFarther: 'farther',
+    geoLoading: 'Loading the world map…', geoErrTitle: 'The world map did not load',
+    geoErr: (e) => `This tab needs the internet: the map libraries load from jsDelivr (${e})`,
+    geoBaseErr: 'The G25 base did not load', geoNoTarget: 'No target',
+    geoNoTargetText: 'Select a group in the list on the left or a population in the Target field',
+    geoNotG25: 'The world map works only with 25-PC G25 coordinates',
+    geoStats: (n, dia, out, lo, hi) => `${fmtInt(n)} ${E(n, 'population', 'populations')} on the map · ${dia} diaspora and ${out} outlier ${E(dia + out, 'group', 'groups')} not shown · scale ${lo}–${hi}`,
+    geoTipDist: (n) => `Distance to ${n}`, geoTipClick: 'Click to make it the target',
+    geoTipHere: 'Here on the smoothed map', geoTipNearest: (n, km) => `Nearest population: ${n}, ${km} km`,
+    geoOptGroups: 'Your groups', geoOptBase: 'Base populations', geoAria: 'World map: genetic distance from the target',
+    geoNote: 'Land colour is the genetic distance from the target to the base populations. Every point averages the nearest populations weighted by kilometres; Smoothing sets the radius. Where there are no populations for hundreds of kilometres, the colour is paler. Diasporas (Jewish, Roma, Afrikaner and others) and outliers are left out. Population locations follow each people’s origin and are approximate. Scroll to zoom, drag to pan, click a point to make it the target.',
+    geoR_world: 'World', geoR_weur: 'Western Eurasia', geoR_europe: 'Europe', geoR_mena: 'Middle East & North Africa',
+    geoR_cau: 'Caucasus', geoR_casia: 'Central Asia', geoR_sasia: 'South Asia', geoR_easia: 'East Asia', geoR_sib: 'Siberia',
+    geoR_afr: 'Africa', geoR_amer: 'Americas', geoR_ocean: 'Southeast Asia & Oceania',
     methodAria: 'Map method',
     mMds: 'MDS · true distances', mMdsTitle: 'Preserves distances across all 25 dimensions',
     mRadar: 'Radar', mRadarTitle: 'Selected group in the centre, others at their true distance from it',
@@ -813,8 +907,10 @@ const S = {
   method: 'mds', axX: 0, axY: 1, flipX: false, flipY: false,
   show: {samples: false, labels: true, links: true, hulls: false}, ver: 3, regionColors: true, theme: null, lang: null,
   selected: null, nearMode: 'groups', tab: 'map',
-  base: {mode: 'ind', pops: []}, baseRegion: '', bannerOff: false, radarScale: 'sqrt'
+  base: {mode: 'ind', pops: []}, baseRegion: '', bannerOff: false, radarScale: 'sqrt',
+  geo: {region: 'weur', target: '', sigma: 300, auto: true, lo: 0, hi: 0.2, points: true, labels: true, borders: true}
 };
+const GEO_DEFAULTS = Object.assign({}, S.geo);
 let builtText = '', own = [], ownDims = 0, baseNote = '';
 let samples = [], dims = 0, parseErrors = [];
 let groupsAll = [], groupByName = new Map(), active = [], sampleGroup = new Int32Array(0);
@@ -1833,6 +1929,523 @@ function drawShepard(){
   }
 }
 
+/* ---------- карта мира: тепловая карта генетических расстояний ---------- */
+// Координаты популяций базы (широта, долгота) — по месту происхождения народа.
+// Диаспоры (евреи, цыгане, африканеры и т. п.) и выбросы (_o) на карту не попадают.
+const GEO = {"Abazin":[44.2,41.9],"Abkhasian":[43.0,41.0],"Abkhasian_Gudauta":[43.1,40.6],"Adiyan":[11.8,76.0],"Adygei":[44.6,40.1],"Aeta":[15.2,120.4],"Agta":[17.5,122.0],"Ahir_Rajasthan":[27.5,76.5],"Akha":[20.6,100.2],"Akhvakh":[42.6,46.3],"Alawite":[35.3,36.1],"Albanian":[41.2,20.0],"Alevi_Dersim":[39.1,39.5],"Algerian":[36.0,3.0],"Altaian":[50.5,86.5],"Altaian_Kizhi":[50.6,86.0],"Amerindian_North":[56.0,-100.0],"Ami":[23.5,121.4],"Andian_A":[42.8,46.3],"Andian_B":[42.75,46.25],"Angaria_Laasi_Baloch":[26.2,66.3],"Ansari_Uttar_Pradesh":[26.8,81.0],"Aonaga":[26.3,94.5],"Arain":[31.0,74.0],"Armenian_Aintab":[37.07,37.38],"Armenian_Ararat":[39.9,44.6],"Armenian_Artsakh":[39.8,46.75],"Armenian_Erzurum":[39.9,41.3],"Armenian_Gesaria":[38.7,35.5],"Armenian_Gurin":[38.72,37.27],"Armenian_Hemsheni":[41.0,40.9],"Armenian_Parspatunik":[38.5,43.4],"Armenian_Syunik":[39.5,46.3],"Armenian_Urfa":[37.15,38.8],"Arora":[30.5,75.5],"Assyrian":[37.3,44.0],"Assyrian_Mardin":[37.3,40.7],"Asur":[23.3,84.4],"Atayal":[24.5,121.3],"Australian":[-25.0,133.0],"Austrian":[47.5,14.5],"Avar":[42.5,46.8],"Awan":[32.9,72.5],"Aymara":[-16.5,-68.5],"Azerbaijani_Dagestan":[42.0,48.2],"Azerbaijani_Iran_Ardabil":[38.25,48.3],"Azerbaijani_Iran_EastAz":[38.07,46.3],"Azerbaijani_Iran_WestAz_Maku":[39.3,44.5],"Azerbaijani_Republic_Agjabedi":[40.05,47.45],"Azerbaijani_Republic_Gabala":[40.98,47.85],"Azerbaijani_Republic_Shaki":[41.2,47.17],"Azerbaijani_Turkey":[39.9,44.0],"Baggara_Arab_Chad_A":[12.0,19.0],"Baggara_Arab_Chad_B":[11.6,19.6],"Baggara_Arab_Sudan":[11.5,27.0],"Bagvalin":[42.6,46.1],"Bahun":[27.7,85.3],"Bai":[25.6,100.2],"Baidya_West_Bengal":[22.6,88.4],"Baiku_Yao_Guizhou":[25.4,107.6],"Baiswar_OBC_Uttar_Pradesh":[26.5,81.5],"Bajo":[5.0,120.0],"Baka":[2.5,14.0],"Bakola":[2.8,10.4],"Balija":[14.5,79.0],"Balkar":[43.3,43.2],"Balochi_Iran":[27.5,61.0],"Balochi_Pakistan":[28.5,65.5],"Balti":[35.3,75.6],"Baniya_Agrawal":[28.6,77.2],"Baniya_Gujarat":[23.2,72.0],"Baniya_Haryana":[29.0,76.0],"Baniya_Punjab":[30.5,75.8],"Baniya_Uttar_Pradesh":[27.0,79.5],"Bantu_Kenya":[-1.0,37.5],"Bantu_S.E.":[-26.0,29.0],"Bantu_S.W.":[-19.0,17.0],"Baoan":[35.7,102.8],"Bashkir":[54.0,56.5],"Basque_Araba":[42.85,-2.7],"Basque_Baztan":[43.13,-1.5],"Basque_Biscay":[43.25,-2.9],"Basque_French":[43.3,-1.2],"Basque_Gipuzkoa":[43.15,-2.2],"Basque_Gipuzkoa_Southwest":[43.05,-2.4],"Basque_Lower_Navarre":[43.2,-1.1],"Basque_Navarre_Center":[42.85,-1.65],"Basque_Navarre_North":[43.05,-1.6],"Basque_Roncal":[42.8,-0.95],"Basque_Soule":[43.15,-0.85],"Basque_Spanish":[43.1,-2.4],"Batak":[10.0,119.0],"BedouinA":[31.0,34.8],"BedouinB":[30.5,35.2],"Bedzan":[5.0,11.5],"Belarusian":[53.7,27.9],"BelgianA":[51.0,3.7],"BelgianB":[50.8,4.4],"BelgianC":[50.5,5.3],"Bengali_Bangladesh":[23.8,90.4],"Bengali_Bangladesh_SouthEast":[22.4,91.8],"Bengali_Bangladesh_Sylhet":[24.9,91.85],"Bengali_India":[23.5,87.5],"Berber_Algeria":[36.5,4.5],"Berber_MAR_ERR":[31.9,-4.4],"Berber_MAR_TIZ":[29.7,-9.7],"Berber_Tunisia_Chen":[32.9,10.26],"Berber_Tunisia_Sen":[34.5,9.25],"Besermyan":[58.0,52.0],"Bhil_Gujarat":[22.5,74.1],"Bhil_Madhya_Pradesh":[22.4,75.0],"Bhilala":[22.0,75.5],"Bhumihar":[25.8,85.5],"Bhumij":[22.8,86.3],"Bhunjia":[20.6,82.3],"Biaka":[3.5,17.5],"Bihar_Muslim":[25.6,85.2],"Birhor":[23.6,85.5],"Bitonga":[-23.9,35.4],"Blang":[21.9,100.4],"Bolivian_Cochabamba":[-17.4,-66.2],"Bolivian_LaPaz":[-16.5,-68.15],"Bolivian_Pando":[-11.0,-67.5],"Bonan":[35.75,102.6],"Bonda":[18.4,82.3],"Bosnian":[44.0,17.8],"Brahmin_Catholic_Goa":[15.5,73.85],"Brahmin_Catholic_Karnataka":[12.9,74.85],"Brahmin_Gujarat":[23.0,72.6],"Brahmin_Gujarat_Nagar":[21.5,70.5],"Brahmin_Haryana":[29.5,76.5],"Brahmin_Himachal_Pradesh":[31.7,76.9],"Brahmin_Jammu_Dogra":[32.73,74.86],"Brahmin_Karnataka":[13.0,76.0],"Brahmin_Kerala":[10.5,76.2],"Brahmin_Maharashtra":[18.5,73.85],"Brahmin_Manipuri":[24.8,93.9],"Brahmin_Mondal":[29.6,79.6],"Brahmin_Punjab":[31.0,75.5],"Brahmin_Rajasthan":[26.9,75.8],"Brahmin_Tamil_Nadu":[11.0,79.0],"Brahmin_Telugu":[17.0,81.0],"Brahmin_Uttar_Pradesh_Central":[26.8,80.9],"Brahmin_Uttar_Pradesh_East":[26.2,82.5],"Brahmin_Uttar_Pradesh_West":[28.5,77.8],"Brahmin_Uttarakhand":[30.3,78.5],"Brahmin_West_Bengal":[23.0,88.0],"Brahui":[29.0,66.6],"Brokpa":[34.6,76.1],"Bulala":[13.2,18.4],"Bulgarian":[42.7,25.2],"Bunt":[13.0,75.0],"Burmese":[20.0,96.0],"Burusho":[36.3,74.65],"Buryat":[52.0,108.5],"Cachi":[-25.1,-66.2],"Cambodian":[12.0,105.0],"Cameroon_Aghem":[6.3,10.0],"Cameroon_Bafut":[6.1,10.1],"Cameroon_Bakoko":[4.0,10.2],"Cameroon_Bangwa":[5.7,10.0],"Cameroon_Mbo":[5.0,9.6],"Chad_Dangaleat":[12.0,18.5],"Chad_Daza":[17.0,19.0],"Chad_Maba":[13.6,20.8],"Chakkiliyan":[11.0,77.7],"Chaldean_Iraq":[36.3,43.2],"Chamalin":[42.55,46.15],"Chamar_Haryana":[29.2,76.3],"Chamar_Uttar_Pradesh_East":[26.0,83.0],"Changana":[-24.0,32.5],"Changpa_Ladakh":[33.0,78.5],"Changshan_Yao_Guizhou":[25.6,108.0],"Chaurasiya_Uttar_Pradesh_East":[25.8,83.0],"Chauhan_OBC_Chhattisgarh":[21.8,82.0],"Chechen":[43.3,45.7],"Chenchu":[16.2,78.9],"Cherkes":[44.2,42.0],"Chipewyan":[58.5,-105.0],"Chopi":[-24.6,34.8],"Chukchi":[66.0,174.0],"Chuvash":[55.5,47.0],"Circassian":[44.0,41.0],"Colla":[-23.0,-65.5],"Coorghi":[12.4,75.75],"Cossack_Kuban":[45.2,39.0],"Cossack_Ukrainian":[49.0,32.0],"Cree":[53.0,-90.0],"Croatian":[45.3,16.0],"Cypriot":[35.1,33.3],"Czech":[49.8,15.5],"Dai":[22.0,100.8],"Damai":[28.2,84.0],"Danish":[56.0,9.5],"Darginian":[42.2,47.4],"Datog":[-4.4,35.4],"Daur":[48.5,124.5],"Dharkar":[25.5,82.5],"Dhurwa_Odisha":[19.0,82.0],"Dinka":[7.5,29.5],"Dolgan":[71.0,100.0],"Dong_Guizhou":[26.0,109.0],"Dong_Hunan":[26.8,109.7],"Dongxiang":[35.6,103.4],"Druze":[32.9,35.3],"Dusadh":[25.6,85.1],"Dusun":[5.5,116.5],"Dutch":[52.2,5.5],"EgyptianA":[30.0,31.2],"EgyptianB":[27.0,31.0],"Egyptian_Copt":[27.2,31.2],"Elmolo":[2.8,36.6],"EmiratiA":[24.2,55.0],"EmiratiB":[24.4,54.6],"EmiratiC":[25.1,55.6],"English":[52.5,-1.5],"English_Cornwall":[50.35,-4.9],"Eritrean":[15.3,38.9],"Erzya":[54.5,45.5],"Esan_Nigeria":[6.7,6.2],"Eskimo":[64.6,-172.5],"Eskimo_Chaplin":[64.4,-173.2],"Eskimo_Naukan":[66.0,-169.7],"Eskimo_Sireniki":[64.4,-173.9],"Estonian":[58.7,25.5],"Ethiopian_Afar":[11.8,41.4],"Ethiopian_Agaw":[11.5,37.0],"Ethiopian_Amhara":[11.5,38.5],"Ethiopian_Anuak":[7.9,34.5],"Ethiopian_Ari":[5.9,36.6],"Ethiopian_Ari_blacksmith":[5.85,36.5],"Ethiopian_Ari_cultivator":[5.95,36.7],"Ethiopian_Gumuz":[10.6,35.5],"Ethiopian_Mursi":[5.8,36.0],"Ethiopian_Oromo":[8.5,39.5],"Ethiopian_Tigray":[13.8,39.4],"Ethiopian_Wolayta":[6.8,37.8],"Even":[63.0,140.0],"Evenk":[60.0,105.0],"Ezhava":[9.5,76.4],"Ezid":[36.33,41.86],"Fakirani_Jath_Kutch":[23.5,69.0],"Finnish_Central":[62.5,25.5],"Finnish_East":[62.6,29.7],"Finnish_North":[65.5,26.0],"Finnish_Southeast":[61.0,27.5],"Finnish_Southwest":[60.6,22.5],"French_Alsace":[48.3,7.5],"French_Auvergne":[45.5,3.0],"French_Bearn":[43.3,-0.4],"French_Bigorre":[43.1,0.1],"French_Brittany":[48.2,-3.0],"French_Chalosse":[43.7,-0.7],"French_Corsica":[42.15,9.1],"French_Nord":[50.4,3.2],"French_Occitanie":[43.6,2.5],"French_Paris":[48.85,2.35],"French_Pas-de-Calais":[50.5,2.3],"French_Provence":[43.7,5.8],"French_Seine-Maritime":[49.6,1.0],"French_South":[43.9,3.9],"Fulani":[14.5,-4.0],"Fulani_Burkina_Faso_Ziniare":[12.6,-1.3],"Fulani_Guinea":[11.0,-12.0],"Gadaba":[18.6,82.8],"Gagauz":[46.3,28.65],"Gambian":[13.4,-15.5],"Gamit":[21.2,73.6],"Ganguela":[-14.0,19.5],"Garasia":[24.6,73.0],"Garo":[25.5,90.3],"Gaud_Karnataka":[13.5,75.5],"Gaud_Telangana":[17.8,79.0],"Gelao":[27.0,106.5],"Georgian_Ajar":[41.6,42.0],"Georgian_Guria":[41.95,42.0],"Georgian_Imer":[42.25,42.7],"Georgian_Javakheti":[41.4,43.5],"Georgian_Kakh":[41.9,45.7],"Georgian_Kart":[41.8,44.4],"Georgian_Khevs":[42.5,45.0],"Georgian_Laz":[41.3,41.3],"Georgian_Lechkhumi":[42.6,42.8],"Georgian_Megr":[42.5,42.0],"Georgian_Meskheti":[41.6,43.0],"Georgian_Mtiuleti":[42.3,44.6],"Georgian_NorthEast":[42.3,45.2],"Georgian_Ratcha":[42.6,43.1],"Georgian_Samtckhe":[41.7,42.8],"Georgian_Svaneti":[43.0,42.6],"Georgian_Tush":[42.4,45.6],"Georgian_West":[42.2,42.3],"German":[51.0,10.0],"German_East":[51.5,13.0],"German_Erlangen":[49.6,11.0],"German_Hamburg":[53.55,10.0],"Gond":[21.5,80.0],"Great_Andamanese":[11.9,92.7],"Greek_Achaea":[38.1,21.9],"Greek_Apulia":[40.2,18.2],"Greek_Arcadia":[37.5,22.3],"Greek_Argolis":[37.6,22.8],"Greek_Central_Anatolia":[38.6,34.9],"Greek_Central_Macedonia":[40.65,22.9],"Greek_Corinthia":[37.9,22.8],"Greek_Crete":[35.25,24.9],"Greek_Crete_Chania":[35.4,23.9],"Greek_Crete_Heraklion":[35.2,25.1],"Greek_Crete_Lasithi":[35.1,25.7],"Greek_Cyclades_Amorgos":[36.83,25.9],"Greek_Cyclades_Kea":[37.6,24.32],"Greek_Cyclades_Milos":[36.7,24.42],"Greek_Cyclades_Tinos":[37.6,25.15],"Greek_Deep_Mani":[36.5,22.4],"Greek_Dodecanese":[36.6,27.2],"Greek_Dodecanese_Rhodes":[36.2,28.0],"Greek_East_Macedonia_and_Thrace":[41.1,25.0],"Greek_East_Taygetos":[36.95,22.45],"Greek_Elis":[37.8,21.4],"Greek_Izmir":[38.4,27.15],"Greek_Kos":[36.85,27.2],"Greek_Laconia":[36.9,22.6],"Greek_Macedonia":[40.6,22.4],"Greek_Messenia":[37.1,21.9],"Greek_North_Tsakonia":[37.3,22.7],"Greek_Peloponnese":[37.5,22.2],"Greek_South_Tsakonia":[37.15,22.85],"Greek_Thessaly":[39.5,22.2],"Greek_Trabzon":[40.95,39.75],"Greek_West_Taygetos":[36.9,22.2],"Greenlander_East":[65.6,-37.6],"Greenlander_West":[64.2,-51.7],"Gujarati":[22.5,71.5],"Gujarati_Bharuch_Muslim":[21.7,73.0],"Gujjar_Kashmir":[34.0,74.8],"Gujjar_Madhya_Pradesh":[24.0,77.5],"Gujjar_Punjab":[31.5,76.0],"Gujjar_Rajasthan":[26.5,75.5],"Gujjar_Swat":[35.2,72.4],"Gurung":[28.3,84.2],"Hadza":[-3.6,35.1],"Hakkipikki":[13.2,77.0],"Han_Chongqing":[29.55,106.5],"Han_Fujian":[26.1,119.3],"Han_Guangdong":[23.1,113.3],"Han_Guizhou":[26.6,106.7],"Han_Henan":[34.75,113.6],"Han_Hubei":[30.6,114.3],"Han_Jiangsu":[32.0,118.8],"Han_Shandong":[36.6,117.0],"Han_Shanghai":[31.2,121.5],"Han_Shanxi":[37.9,112.5],"Han_Sichuan":[30.65,104.05],"Han_Zhejiang":[30.25,120.15],"Hani":[23.4,102.5],"Hawaiian":[20.8,-156.3],"Hazara":[34.5,66.5],"Hezhen":[47.7,133.5],"Hinukh":[42.2,45.9],"Hmar":[24.3,93.1],"Hmong":[21.5,104.0],"Ho":[22.5,85.8],"Htin_Mal":[19.0,101.0],"Hui":[38.5,106.3],"Hui_Guizhou":[26.86,104.3],"Huichol":[22.0,-104.2],"Hungarian":[47.2,19.4],"Hunzib":[42.15,46.0],"Icelandic":[64.9,-19.0],"Igbo":[6.0,7.5],"Igorot":[16.9,120.9],"Indonesian_Bali":[-8.4,115.2],"Indonesian_Java":[-7.5,110.5],"Ingrian":[59.6,29.5],"Ingushian":[43.2,45.0],"Iranian_Arab_Khuzestan":[31.3,48.7],"Iranian_Bandari":[27.2,56.3],"Iranian_Bandari_Zanji":[27.0,56.0],"Iranian_Central":[33.5,51.5],"Iranian_Cosmopolitan_Tehran":[35.7,51.4],"Iranian_Lor_Bakhtiari":[32.0,50.0],"Iranian_Lor_Khorramabad":[33.5,48.35],"Iranian_Mazandarani":[36.5,52.5],"Iranian_Persian_Fars":[29.5,53.0],"Iranian_Persian_Khorasan":[36.3,59.6],"Iranian_Persian_Shiraz":[29.6,52.5],"Iranian_Persian_Yazd":[31.9,54.35],"Iranian_Qashqai":[30.5,52.0],"Iranian_Zoroastrian":[31.8,54.5],"Iraqi_Arab_Central":[33.3,44.4],"Iraqi_Arab_South":[30.5,47.8],"Iraqi_Arab_West":[33.4,43.3],"Iraqw":[-4.0,35.5],"Irish":[53.2,-7.9],"Irula":[11.3,76.8],"Italian_Abruzzo":[42.3,13.9],"Italian_Aosta_Valley":[45.74,7.32],"Italian_Apulia":[41.0,16.6],"Italian_Basilicata":[40.6,16.0],"Italian_Bergamo":[45.7,9.67],"Italian_Calabria":[39.0,16.4],"Italian_Campania":[40.85,14.6],"Italian_Emilia":[44.6,10.9],"Italian_Friuli_Venezia_Giulia_Sappada":[46.57,12.69],"Italian_Lazio":[41.9,12.7],"Italian_Liguria":[44.3,8.9],"Italian_Lombardy":[45.5,9.6],"Italian_Marche":[43.3,13.2],"Italian_Molise":[41.6,14.6],"Italian_Northeast":[45.9,12.5],"Italian_Piedmont":[45.0,7.9],"Italian_Trentino_Alto_Adige":[46.4,11.3],"Italian_Tuscany":[43.4,11.1],"Italian_Umbria":[42.95,12.5],"Italian_Veneto":[45.5,11.8],"Itelmen":[56.5,157.0],"Jamatia":[23.5,91.5],"Jamot_Laasi_Baloch":[26.0,66.5],"Japanese":[36.0,138.0],"Jarawa":[12.2,92.8],"Jat_Haryana":[29.0,76.5],"Jat_Pahari":[32.5,73.5],"Jat_Punjab_Muslim":[31.4,73.1],"Jat_Punjab_Sikh":[30.9,75.4],"Jat_Uttar_Pradesh_West":[29.0,77.7],"Jatav_Uttar_Pradesh":[27.2,78.0],"Jehai":[5.5,101.5],"Jordanian":[31.5,36.0],"Ju_hoan_North":[-19.5,20.5],"Juang":[21.5,85.6],"Kaba":[8.6,18.0],"Kabardin":[43.5,43.4],"Kadar":[10.3,76.7],"Kaitag":[42.1,47.8],"Kalash":[35.7,71.65],"Kallar":[10.0,78.5],"Kalmyk":[46.3,45.3],"Kamboj":[30.9,74.6],"Kamma":[16.3,80.4],"Kanjar_Uttar_Pradesh":[27.5,79.0],"Karachay":[43.7,41.9],"Karakalpak":[43.0,59.0],"Karata":[42.6,46.35],"Karelian":[63.0,33.0],"Karen_Sgaw":[17.5,97.5],"Karitiana":[-9.3,-64.0],"Karnataka_Muslim":[14.5,76.0],"Kashmiri_India_Muslim":[34.1,74.9],"Kashmiri_Pakistan":[34.4,73.5],"Kashmiri_Pandit":[34.0,74.7],"Kayastha_East_UP/Bihar":[25.6,84.5],"Kazakh":[48.0,68.0],"Kazakh_China":[44.0,84.0],"Kazakh_Xinjiang":[45.5,85.0],"Ket":[63.0,87.0],"Khairwar_Uttar_Pradesh_East":[24.5,83.0],"Khakass":[53.5,90.5],"Khakass_Kachins":[53.3,90.0],"Khamnegan":[50.0,116.5],"Khandayat_Odisha":[20.3,85.8],"Khanty":[62.0,70.0],"Kharia":[22.4,84.4],"Khasi_Meghalaya":[25.5,91.8],"Khatri":[31.6,74.9],"Khmer":[12.5,104.5],"Kho":[36.0,71.9],"Khomani_San":[-26.5,20.5],"Khonda_Dora":[18.0,82.9],"Kikuyu":[-0.8,37.0],"Kinh_Vietnam":[21.0,105.8],"Kirghiz":[41.5,74.5],"Kirghiz_China":[39.7,75.5],"Kirghiz_Tajikistan_Pamir":[38.2,74.0],"Knanaya":[9.6,76.55],"Kohistani":[35.3,73.2],"Koinanbe":[-6.0,145.0],"Kol":[24.5,81.5],"Koli_Gujarat":[22.3,70.8],"Kom":[24.6,93.8],"Komi_A":[61.7,50.8],"Komi_B":[63.5,53.5],"Kongo":[-5.5,14.5],"Kongu_Vellalar":[11.0,77.3],"Konkani_Catholic":[15.3,74.1],"Konkani_Christian_A":[15.4,74.0],"Konkani_Christian_B":[15.2,74.0],"Korean":[37.0,127.5],"Korean_Antu":[42.5,128.3],"Korku":[21.5,77.0],"Korwa":[23.0,83.3],"Koryak":[60.0,165.0],"Kosipe":[-8.4,147.2],"Kshatriya_Bihar":[25.5,85.0],"Kshatriya_Khas_Nepal":[28.4,83.5],"Kshatriya_Uttar_Pradesh_East":[26.0,83.5],"Kubachinian":[42.08,47.6],"Kuki":[24.5,93.5],"Kumhar_Uttar_Pradesh":[27.0,80.0],"Kumhar_Uttar_Pradesh_East":[25.9,82.8],"Kumyk":[43.0,47.2],"Kunbi":[20.5,77.0],"Kurd_Iraq":[36.2,44.0],"Kurd_Kurmanji_Turkey":[37.9,41.0],"Kurd_Sorani_Iran_Mukriyan":[36.7,45.7],"Kurd_Syria":[37.05,41.2],"Kurd_Zaza_Turkey":[38.9,40.0],"Kurichiya":[11.8,75.95],"Kurmi_Madhya_Pradesh":[23.5,79.5],"Kurmi_Uttar_Pradesh_Central":[26.5,80.5],"Kuruba":[14.0,76.5],"Kurumba":[11.4,76.7],"Kusunda":[28.0,82.5],"Kuy_Suay":[14.8,103.5],"Lahu":[22.6,100.0],"Lak":[42.15,47.1],"Laka":[8.3,16.0],"Lambadi":[17.4,78.0],"Lao":[18.0,102.6],"Latvian":[56.9,24.6],"Lawa":[18.5,98.3],"Lebanese_Christian":[34.0,35.7],"Lebanese_Druze":[33.6,35.6],"Lebanese_Maronite_Christian_Zgharta":[34.4,35.9],"Lebanese_Muslim":[33.9,35.5],"Lebanese_Orthodox_Christian_Koura":[34.3,35.8],"Lebanese_Shia_Muslim_Beirut":[33.85,35.5],"Lebanese_Sunni_Muslim_Beirut":[33.9,35.48],"Lebanese_Sunni_Muslim_Dinniyeh":[34.4,36.05],"Lebbo":[1.5,116.0],"Lemande":[4.7,11.2],"Lezgin":[41.6,47.9],"Li":[19.2,109.7],"Libyan":[32.5,15.0],"Lingayat_Karnataka":[15.4,75.6],"Lingayat_Tamil_Nadu":[11.6,77.5],"Lithuanian_PA":[55.7,24.4],"Lithuanian_PZ":[55.9,21.5],"Lithuanian_RA":[55.3,25.5],"Lithuanian_SZ":[56.0,22.3],"Lithuanian_VA":[55.3,23.7],"Lithuanian_VZ":[55.5,21.9],"Lodhi_Uttar_Pradesh":[27.5,79.5],"Lohana":[23.3,69.7],"Lubana":[28.0,78.0],"Luhya_Kenya":[0.4,34.6],"Luo":[-0.3,34.6],"Luzon":[16.0,121.0],"Macedonian":[41.6,21.7],"Mada":[10.9,14.1],"Madagascar_Mikea":[-22.5,43.6],"Madagascar_Temoro":[-22.0,47.8],"Madagascar_Vezo":[-22.0,43.3],"Madiga":[17.0,78.5],"Magar":[28.0,83.5],"Mahadeo_Koli":[19.5,73.8],"Makhuwa":[-15.0,39.0],"Makrani":[25.5,63.5],"Mala":[16.5,80.6],"Malay":[3.0,101.5],"Malayan":[10.5,76.4],"Maltese":[35.9,14.4],"Manchu":[41.8,123.4],"Manchu_Bijie":[27.3,105.3],"Manchu_Jinsha":[27.4,106.2],"Manchu_Jinzhou":[41.1,121.1],"Manchu_Liaoning":[41.3,123.0],"Mandaean_Iraq":[31.0,47.0],"Mandenka":[13.0,-12.0],"Maniq":[7.3,100.0],"Maniyani":[12.2,75.3],"Manjhi_Jharkhand":[24.2,86.8],"Manjhi_Madhya_Pradesh":[23.0,81.5],"Mansi":[61.5,62.0],"Manyika":[-19.0,32.7],"Maonan":[25.0,108.0],"Maori":[-38.5,176.0],"Mappila_Muslim":[11.1,75.9],"Maratha":[18.5,74.5],"Mari":[56.6,47.9],"Masai":[-2.5,36.5],"Mawasi_Chhattisgarh":[22.5,82.5],"Mayan":[17.0,-89.5],"Mbuti":[1.5,29.0],"Mende_Sierra_Leone":[8.0,-11.5],"Meo_Mewat":[28.0,77.0],"Mer_Gujarat":[21.6,69.6],"Miao":[26.0,107.5],"Miao_Leishan":[26.4,108.1],"Miao_Songtao":[28.2,109.2],"Minicoy":[8.3,73.05],"Mirpuri_Pakistan":[33.15,73.75],"Mixe":[17.1,-95.9],"Mixtec":[17.3,-97.7],"Mizo":[23.3,92.8],"Mlabri":[18.8,100.5],"Mogush":[51.0,93.0],"Moksha":[54.0,43.5],"Moldovan":[47.0,28.5],"Mon":[16.5,97.6],"Mongol":[47.9,106.9],"Mongol_Bijie":[27.2,105.0],"Mongol_IMAR":[41.5,111.0],"Mongol_Inner_Mongolia":[43.5,116.0],"Mongol_Xinjiang":[44.0,82.0],"Mongola":[44.0,118.0],"Mongolian":[46.8,103.5],"Montenegrin":[42.7,19.3],"Mordovian":[54.2,44.5],"Moroccan":[32.0,-6.5],"Moroccan_North":[35.0,-5.5],"Moroccan_South":[30.4,-8.8],"Mozabite":[32.5,3.7],"Mulam":[24.8,108.8],"Munda":[23.0,85.3],"Murut":[4.8,116.0],"Mwani":[-12.0,40.4],"Nadar":[8.7,77.7],"Naga":[26.0,94.3],"Nahua":[19.5,-98.5],"Nair":[9.8,76.5],"Nanai":[49.0,136.5],"Nasoi":[-6.2,155.5],"Nasrani":[9.6,76.5],"Naxi":[26.9,100.2],"Ndau":[-20.0,33.5],"Negidal":[52.5,137.5],"Nenets":[67.0,60.0],"Nenets_Forest":[62.5,75.5],"Nenets_Tundra":[68.5,55.0],"Nepali_Indo-Aryan_A":[28.2,83.9],"Nepali_Indo-Aryan_B":[28.6,81.6],"Nepali_Indo-Aryan_C":[29.0,81.0],"Nepali_Indo-Aryan_D":[27.6,84.5],"Newar":[27.7,85.4],"Nganasan":[72.5,95.0],"Ngumba":[2.8,10.6],"Nicobarese":[8.0,93.5],"Nihali":[21.2,76.6],"Nivkh":[53.0,142.0],"Nogai":[44.5,45.5],"North_Kannadi":[15.8,75.0],"North_Ossetian":[43.0,44.4],"Norwegian":[61.0,9.5],"Nyah_Kur":[15.5,101.5],"Nyaneka":[-15.5,14.0],"Nyanja":[-14.0,34.0],"Nyishi":[27.3,93.6],"Ogiek":[-0.4,35.9],"Onge":[10.6,92.5],"Oraon":[23.3,84.8],"Orcadian":[59.0,-3.0],"Oroqen":[50.5,124.0],"Ossetian":[42.9,44.2],"Oswal_Jain":[26.0,73.5],"Pal_Gadaria_Uttar_Pradesh":[27.3,79.2],"Palestinian":[31.9,35.2],"Palestinian_Beit_Sahour":[31.7,35.23],"Pallan":[9.5,78.0],"Pamiri_Badakhshan":[37.8,72.3],"Pamiri_Ishkashim":[36.7,71.6],"Pamiri_Rushan":[38.0,71.55],"Pamiri_Sarikoli":[37.8,75.2],"Pamiri_Shugnan":[37.5,71.5],"Pamiri_Wakhi":[36.9,72.8],"Panika_Jharkhand":[23.5,84.0],"Panika_Madhya_Pradesh":[23.5,81.0],"Paniya":[11.7,76.1],"Panta_Kapu":[17.4,78.5],"Papuan":[-6.0,145.0],"Papuan_Highland_A":[-5.8,144.5],"Papuan_Highland_B":[-5.5,143.5],"Pashtun_Afghanistan":[31.6,65.7],"Pashtun_Afghanistan_North":[36.5,68.0],"Pashtun_Afghanistan_Northeast":[35.0,70.5],"Pashtun_Afghanistan_Paktia":[33.6,69.4],"Pashtun_Northeast_Afghanistan":[34.9,70.8],"Pashtun_Pakistan":[34.0,71.5],"Pashtun_Pakistan_Bettani":[32.6,70.4],"Pashtun_Pakistan_Khattak_Nowshera":[34.0,72.0],"Pashtun_Tarkalani":[34.7,71.5],"Pashtun_Uthmankhel":[34.6,71.7],"Pashtun_Yusufzai":[34.4,72.3],"Pasi":[26.3,81.5],"Patidar_Gujarat":[22.6,72.9],"Patriyot_West_Macedonia":[40.5,21.3],"Piapoco":[3.5,-68.5],"Pillai_Tamil":[9.9,78.1],"Pima":[29.5,-109.5],"Piramalai_Kallar":[9.9,77.9],"Poduval_Kerala_North":[12.0,75.4],"Polish":[52.0,19.5],"Polish_Kashubian":[54.2,18.0],"Polish_Silesian":[50.3,18.5],"Pomak_Almopia_Plain":[40.9,22.0],"Pomak_Danubian_Plain":[43.4,24.6],"Pomak_Rhodope_Mountains":[41.6,24.7],"Pomak_Tikves_Plain":[41.45,22.0],"Portuguese":[39.7,-8.1],"Pulaya_Kerala":[9.4,76.6],"Pulliyar":[10.0,77.4],"Pumi":[27.0,101.0],"Punjabi_Christian_India":[31.6,75.0],"Punjabi_Hindu_India":[30.9,75.85],"Punjabi_Lahore":[31.55,74.35],"Punjabi_Muslim_India":[30.7,76.1],"Punjabi_Sikh_India":[31.3,75.6],"Qiang_Danba":[30.9,101.9],"Qiang_Daofu":[30.98,101.1],"QingYao_Guizhou":[25.8,107.8],"Quechua":[-13.5,-72.0],"Rai":[27.2,87.0],"Raj_Gond_Madhya_Pradesh":[22.0,80.5],"Rajbanshi_Koch_West_Bengal":[26.3,89.4],"Rajput_AJK":[33.8,73.8],"Rajput_Gujarat":[22.2,71.0],"Rajput_Jammu_Dogra":[32.6,75.0],"Rajput_Lower_Himachal":[31.5,76.5],"Rajput_Madhya_Pradesh":[23.5,77.5],"Rajput_Mondal":[29.4,80.0],"Rajput_Potohar":[33.3,73.0],"Rajput_Punjab":[31.2,76.0],"Rajput_Rajasthan":[26.0,74.0],"Rajput_Uttar_Pradesh_West":[28.7,77.5],"Rajput_Uttarakhand":[30.0,79.0],"Rathwa":[22.3,74.0],"Ratlub":[42.35,46.3],"Reddy":[15.5,78.5],"Relli":[17.7,83.2],"Rendille":[2.3,37.8],"Riang":[23.8,91.7],"Rohingya":[20.8,92.4],"Romanian":[45.8,24.9],"Ronga":[-25.5,32.5],"Ror":[29.9,76.9],"Rumelia_East":[42.15,24.75],"Russian_Belgorod":[50.6,36.6],"Russian_Kaluga":[54.5,36.3],"Russian_Kostroma":[57.8,41.0],"Russian_Krasnoborsky":[61.55,45.9],"Russian_Kursk":[51.7,36.2],"Russian_Leshukonsky":[64.9,45.75],"Russian_Orel":[52.97,36.07],"Russian_Pinega":[64.7,43.4],"Russian_Pinezhsky":[64.2,44.2],"Russian_Pskov":[57.8,28.3],"Russian_Ryazan":[54.6,39.7],"Russian_Smolensk":[54.8,32.05],"Russian_Tver":[56.86,35.9],"Russian_Voronez":[51.7,39.2],"Russian_Yaroslavl":[57.6,39.9],"Saami":[68.5,22.0],"Saami_Kola":[68.0,35.0],"Saharawi":[26.0,-13.0],"Sahariya":[25.3,77.5],"Saho_Eritrean":[15.0,39.5],"Sakilli":[10.5,78.0],"Salar":[35.85,102.3],"Saliya_Kerala":[11.5,75.7],"Samaritan":[32.2,35.27],"Sandawe":[-5.3,35.6],"Santhal":[24.0,87.0],"Sardinian":[40.0,9.0],"Satnami_Chhattisgarh":[21.5,81.7],"Saudi":[24.0,45.0],"SaudiA":[24.5,44.0],"SaudiB":[23.5,46.0],"Saudi_Jizan":[16.9,42.6],"Saudi_Mecca":[21.4,39.8],"Saudi_Najd":[25.0,45.5],"Scottish":[56.6,-4.0],"Selkup":[64.0,82.0],"Sena":[-17.5,35.0],"Senegal_Bedik":[12.6,-12.4],"Senegal_Halpularen":[16.0,-14.0],"Sengwer":[1.2,35.1],"Serbian":[44.0,20.8],"She":[26.5,119.5],"Sherpa":[27.8,86.7],"Sherpa_Rolwaling":[27.9,86.4],"Shetlandic":[60.3,-1.3],"Shia_Uttar_Pradesh":[26.85,80.95],"Shia_Uttar_Pradesh_East":[25.75,82.7],"Shor":[52.8,87.5],"Shor_Khakassia":[52.6,89.5],"Shor_Mountain":[52.5,88.0],"Sicilian_East":[37.5,15.0],"Sicilian_West":[37.9,13.3],"Sindhi":[25.5,68.5],"Sinhala":[7.3,80.6],"Slovakian":[48.7,19.5],"Slovenian":[46.1,14.8],"Somali":[5.0,46.0],"Somali_Kenya":[2.5,40.5],"Sonar_Marathi":[19.0,74.5],"Sonkar_Uttar_Pradesh_East":[25.3,83.0],"Sorb_Niederlausitz":[51.75,14.3],"Spanish_Alacant":[38.5,-0.6],"Spanish_Andalucia":[37.4,-4.6],"Spanish_Aragon":[41.5,-0.9],"Spanish_Aragon_North":[42.4,-0.3],"Spanish_Asturias":[43.3,-5.9],"Spanish_Baleares":[39.6,2.9],"Spanish_Barcelones":[41.4,2.15],"Spanish_Biscay":[43.25,-2.85],"Spanish_Burgos":[42.35,-3.7],"Spanish_Camp_de_Tarragona":[41.15,1.15],"Spanish_Canarias":[28.3,-16.0],"Spanish_Cantabria":[43.2,-4.0],"Spanish_Castello":[40.1,-0.2],"Spanish_Castilla_La_Mancha":[39.4,-3.0],"Spanish_Castilla_Y_Leon":[41.8,-4.8],"Spanish_Cataluna":[41.8,1.8],"Spanish_Catalunya_Central":[41.75,1.85],"Spanish_Eivissa":[38.98,1.43],"Spanish_Extremadura":[39.2,-6.1],"Spanish_Galicia":[42.75,-7.9],"Spanish_Girona":[42.0,2.8],"Spanish_La_Rioja":[42.3,-2.5],"Spanish_Lleida":[41.7,0.9],"Spanish_Mallorca":[39.6,2.95],"Spanish_Menorca":[39.95,4.05],"Spanish_Murcia":[38.0,-1.4],"Spanish_Navarra":[42.7,-1.65],"Spanish_Pais_Vasco":[43.0,-2.6],"Spanish_Penedes":[41.35,1.7],"Spanish_Peri-Barcelona":[41.55,2.1],"Spanish_Pirineu":[42.35,1.3],"Spanish_Soria":[41.75,-2.5],"Spanish_Terres_de_l'Ebre":[40.8,0.5],"Spanish_Valencia":[39.45,-0.5],"Sri_Lankan":[7.0,80.5],"Subba":[27.3,87.7],"Sudan_Arab_Kababish":[15.5,29.5],"Sudan_Arab_Rashaayda":[15.5,35.5],"Sudan_Daju":[12.0,24.5],"Sudan_Nuba_Koalib":[11.5,30.5],"Sudanese":[15.6,32.5],"Sugali":[15.0,77.8],"Surui":[-11.0,-61.0],"Swedish":[59.5,15.5],"Swiss_French":[46.6,6.8],"Swiss_German":[47.2,8.4],"Swiss_Italian":[46.2,8.95],"Syed_Uttar_Pradesh_West":[29.0,78.0],"Syrian":[34.8,37.0],"Syrian_Aleppo":[36.2,37.15],"Syrian_Hama":[35.13,36.75],"Syrian_Homs":[34.73,36.7],"Tabasaran":[41.9,48.0],"Tai_Lue":[21.0,100.9],"Tajik_Afghanistan":[36.0,68.5],"Tajik_Tajikistan_Ayni":[39.4,68.5],"Tajik_Tajikistan_Hisor":[38.5,68.55],"Tajik_Tajikistan_Kulob":[37.9,69.8],"Tajik_Yaghnobi":[39.15,69.0],"Talysh_Azerbaijan":[38.75,48.85],"Tamang":[27.8,85.5],"Tamang_Simigaon":[27.9,86.3],"Tamang_Tashinam":[27.9,85.6],"Tamil_Sri_Lanka":[9.65,80.0],"Tarkhan_Muslim":[31.6,73.9],"Tarkhan_Sikh/Hindu":[30.8,75.7],"Tat_Azerbaijan":[40.9,49.0],"Tat_Dagestan_Dzhalgan":[42.0,48.25],"Tat_Dagestan_Nyugdi":[41.95,48.3],"Tatar_Crimean_steppe":[45.5,34.0],"Tatar_Kazan":[55.8,49.1],"Tatar_Mishar":[54.8,45.0],"Tatar_Siberian":[58.2,68.25],"Tatar_Siberian_Zabolotniye":[58.3,68.8],"Teleut":[54.0,86.5],"Teli_Sah_Bihar":[26.1,85.4],"Telugu":[16.5,80.0],"Thai":[15.0,101.0],"Tharu":[27.5,83.0],"Thiyya":[11.3,75.8],"Tibetan":[31.0,88.0],"Tibetan_Chamdo":[31.1,97.2],"Tibetan_Gangcha":[37.3,100.1],"Tibetan_Gannan":[34.9,102.9],"Tibetan_Lhasa":[29.65,91.1],"Tibetan_Nagqu":[31.5,92.05],"Tibetan_Shannan":[29.2,91.8],"Tibetan_Shigatse":[29.3,88.9],"Tibetan_Xinlong":[30.9,100.3],"Tibetan_Xunhua":[35.85,102.5],"Tibetan_Yajiang":[30.0,101.0],"Tibetan_Yunnan":[27.8,99.7],"Tikar_South":[5.8,11.0],"Tindal":[42.5,46.1],"Tlingit":[58.3,-134.4],"Toda":[11.4,76.6],"Todzin":[52.5,96.5],"Torbeši_Polog":[41.9,20.9],"Tripuri":[23.8,91.3],"Tsez_A":[42.3,45.9],"Tsez_B":[42.25,45.95],"Tswa":[-22.5,34.0],"Tu":[36.5,102.0],"Tubalar":[52.0,87.0],"Tujia":[29.3,109.5],"Tunisia":[35.8,10.2],"Tunisian":[36.4,10.0],"Tunisian_Berber_Matmata":[33.5,9.97],"Tunisian_Berber_Tamezret":[33.53,9.86],"Tunisian_Berber_Zraoua":[33.6,9.9],"Tunisian_Douz":[33.45,9.0],"Tunisian_Rbaya":[33.5,9.6],"Turkish_Ahiska":[41.64,42.98],"Turkish_Antalya":[36.9,30.7],"Turkish_Aydin":[37.85,27.85],"Turkish_Balikesir":[39.65,27.9],"Turkish_Canakkale_Europe":[40.4,26.67],"Turkish_Chitak":[42.0,26.0],"Turkish_Crete":[35.3,24.9],"Turkish_Deliorman":[43.6,26.5],"Turkish_Denizli":[37.8,29.1],"Turkish_Dodecanese":[36.4,28.2],"Turkish_Erzurum":[39.9,41.27],"Turkish_Giresun":[40.9,38.4],"Turkish_Kayseri":[38.7,35.5],"Turkish_Konya":[37.87,32.5],"Turkish_Lesbos":[39.1,26.3],"Turkish_Nevsehir":[38.6,34.7],"Turkish_North_Macedonia":[41.6,21.7],"Turkish_Rumeli":[41.7,26.5],"Turkish_Sivas":[39.75,37.0],"Turkish_Thessaly":[39.6,22.4],"Turkish_Trabzon":[41.0,39.7],"Turkish_West_Macedonia":[40.3,21.8],"Turkmen":[38.9,59.5],"Turkmen_Iran":[37.4,55.0],"Turkmen_Uzbekistan":[41.4,60.8],"Tuvinian":[51.5,94.5],"Tyagi":[29.0,77.5],"Udi":[40.95,47.85],"Udmurt":[57.2,52.8],"Ukrainian_Chernihiv":[51.5,31.3],"Ukrainian_Dnipro":[48.45,35.0],"Ukrainian_Lviv":[49.84,24.03],"Ukrainian_Rivne":[50.6,26.25],"Ukrainian_Sumy":[50.9,34.8],"Ukrainian_Zakarpattia":[48.4,23.0],"Ukrainian_Zhytomyr":[50.25,28.65],"Ulchi":[52.5,140.0],"Ulladan":[9.5,76.8],"Umbundu":[-12.5,15.5],"Uttar_Pradesh_Scheduled_Castes":[26.5,81.0],"Uygur":[40.0,80.0],"Uzbek":[41.0,64.5],"Vanniyar_Tamil_Nadu":[12.0,79.3],"Velama":[17.5,79.5],"Vellalar":[10.8,78.7],"Vepsian":[61.0,35.5],"Vishwabrahmin":[13.5,77.0],"Vishwakarma_Kerala":[10.0,76.3],"Vizayan":[10.5,123.5],"Vysya":[16.0,80.5],"Wa":[23.0,99.3],"Welsh":[52.3,-3.6],"Wichi":[-23.0,-62.5],"Xibo":[43.9,81.3],"Yadav_Pondicherry":[11.93,79.8],"Yadav_Telugu":[17.2,79.5],"Yakut_Sakha":[62.0,129.7],"Yao":[-14.5,35.5],"Yemenite_Al_Bayda":[13.98,45.57],"Yemenite_Al_Jawf":[16.2,45.0],"Yemenite_Amran":[15.66,43.94],"Yemenite_Dhamar":[14.55,44.4],"Yemenite_Hadramaut":[15.9,49.0],"Yemenite_Hajjah":[15.7,43.6],"Yemenite_Ibb":[13.97,44.18],"Yemenite_Ma'rib":[15.46,45.3],"Yemenite_Mahra":[16.5,52.0],"Yi":[27.0,102.5],"Yoruba":[7.5,4.0],"Yugur":[38.8,99.6],"Yukagir":[68.0,152.0],"Yukagir_Forest":[65.7,150.9],"Yukagir_Tundra":[70.0,153.0],"Yukpa":[10.0,-72.8],"Yuku":[36.0,103.0],"Zaghawa_Chad":[14.5,22.3],"Zaghawa_Sudan":[14.8,23.5],"Zapotec":[16.9,-96.6],"Zhuang":[23.5,108.5]};
+const GEO_DIASPORA = ["Afrikaner","Algerian_Jew","Ashkenazi_Austria","Ashkenazi_Belarussia","Ashkenazi_France","Ashkenazi_Germany","Ashkenazi_Latvia","Ashkenazi_Lithuania","Ashkenazi_Poland","Ashkenazi_Romania","Ashkenazi_Russia","Ashkenazi_Ukraine","Belmonte_Jew","Bukharian_Jew","Bulgarian_Jew","Cochin_Jew_A","Cochin_Jew_B","Dungan","Ethiopian_Jew","Georgian_Jew","Irani_Zoroastrian_India","Iranian_Jew","Iraqi_Jew","Italian_Jew","Karaite_Egypt","Karaite_Iraq","Kurd_USSR","Kurdish_Jew","Libyan_Jew","Moroccan_Jew","Mountain_Jew_Azerbaijan","Mountain_Jew_Chechnya","Mountain_Jew_Dagestan","Mumbai_Jew","Nash_Didan_Jew_Urmia","Nogai_Dobruja","Parsi_India","Parsi_Pakistan","Pathan_Bhopal","Roma_Balkans","Roma_Barcelona","Roma_Bilbao","Roma_Granada","Roma_Madrid","Roma_Porto","Romaniote_Jew","Siddi","Syrian_Jew","Tatar_Lipka","Tunisian_Jew","Turkish_Jew","Yemenite_Jew"];
+const GEO_REGIONS = {
+  world: [-180, -57, 180, 84], weur: [-25, 12, 75, 72], europe: [-25, 34, 48, 71], mena: [-18, 10, 64, 42],
+  cau: [36, 37.5, 51, 45.5], casia: [46, 30, 90, 56], sasia: [60, 5, 98, 37], easia: [95, 15, 146, 54],
+  sib: [55, 45, 190, 78], afr: [-20, -36, 54, 38], amer: [-170, -56, -30, 74], ocean: [92, -47, 180, 25]
+};
+// ColorBrewer RdYlBu: красный — ближе, синий — дальше
+const GEO_RAMP = ['#a50026', '#d73027', '#f46d43', '#fdae61', '#fee090', '#ffffbf', '#e0f3f8', '#abd9e9', '#74add1', '#4575b4', '#313695'];
+const GEO_LUT = (() => {
+  const rgb = GEO_RAMP.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))), lut = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++){
+    const x = i / 255 * (rgb.length - 1), k = Math.min(rgb.length - 2, Math.floor(x)), f = x - k;
+    for (let c = 0; c < 3; c++) lut[i * 3 + c] = Math.round(rgb[k][c] + (rgb[k + 1][c] - rgb[k][c]) * f);
+  }
+  return lut;
+})();
+const GEO_LIBS = ['https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js',
+  'https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js',
+  'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'];
+const R_EARTH = 6371;
+const GEOLIB = {status: 'idle', promise: null, land: null, borders: null, error: ''};
+const geoCanvas = $('geo'), geoWrap = $('geoWrap');
+let gctx = geoCanvas.getContext('2d'), geoW = 0, geoH = 0;
+let geoView = null;              // {region, W, H, s, tx, ty} — масштаб и сдвиг проекции
+let geoPts = null;               // популяции базы с координатами
+let geoD = null, geoDKey = '';   // расстояния от цели до каждой из geoPts
+let geoHeat = null;              // растр сглаженных значений
+let geoPaths = null;             // контуры суши и границ для текущего вида
+let geoFrame = null;             // последний кадр — для плавного перетаскивания и колеса
+let geoXY = null, geoLast = null, geoHover = -1, geoDrag = null, geoWheelT = 0, geoQueued = false, geoCtlSig = '';
+
+function loadScript(src){
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.async = false;
+    s.onload = () => res(); s.onerror = () => rej(new Error(src.split('/npm/')[1] || src));
+    document.head.appendChild(s);
+  });
+}
+function loadGeoLib(){
+  if (GEOLIB.promise) return GEOLIB.promise;
+  GEOLIB.status = 'loading';
+  GEOLIB.promise = (async () => {
+    if (!(window.d3 && window.d3.geoPath)){ await loadScript(GEO_LIBS[0]); await loadScript(GEO_LIBS[1]); }
+    if (!window.topojson) await loadScript(GEO_LIBS[2]);
+    const emb = document.getElementById('g25-world');
+    let topo;
+    if (emb && emb.textContent.length > 1000) topo = JSON.parse(emb.textContent);
+    else {
+      const r = await fetch('data/countries-50m.json');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      topo = await r.json();
+    }
+    GEOLIB.land = window.topojson.feature(topo, topo.objects.land);
+    GEOLIB.borders = window.topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
+    GEOLIB.status = 'ready';
+  })().catch((e) => { GEOLIB.status = 'error'; GEOLIB.error = (e && e.message) || String(e); });
+  return GEOLIB.promise;
+}
+
+function geoPoints(){
+  if (geoPts || BASE.status !== 'ready') return geoPts;
+  const pts = [];
+  for (const name of Object.keys(GEO)){
+    const p = BASE.byName.get(name); if (!p) continue;
+    const [lat, lon] = GEO[name], la = lat * Math.PI / 180, lo = lon * Math.PI / 180;
+    pts.push({name, lat, lon, x: Math.cos(la) * Math.cos(lo), y: Math.cos(la) * Math.sin(lo), z: Math.sin(la), v: baseAvg(p).v, n: p.samples.length, region: p.region});
+  }
+  pts.px = Float64Array.from(pts, q => q.x); pts.py = Float64Array.from(pts, q => q.y); pts.pz = Float64Array.from(pts, q => q.z);
+  // поправка на густоту: популяции в радиусе 200 км делят один вес, чтобы плотная кучка (например, пять критских)
+  // не перекрашивала соседние пустые земли
+  const r2 = (200 / R_EARTH) ** 2, n = pts.length;
+  pts.dw = new Float64Array(n);
+  for (let i = 0; i < n; i++){
+    let c = 0;
+    for (let j = 0; j < n; j++) if (2 - 2 * (pts.px[i] * pts.px[j] + pts.py[i] * pts.py[j] + pts.pz[i] * pts.pz[j]) < r2) c++;
+    pts.dw[i] = 1 / c;
+  }
+  geoPts = pts;
+  return pts;
+}
+function geoExcluded(){
+  const dia = GEO_DIASPORA.filter(n => BASE.byName.has(n)).length;
+  const out = BASE.pops.filter(p => OUTLIER_RE.test(p.name)).length;
+  return {dia, out};
+}
+function geoPick(name){
+  if (!name) return null;
+  const g = groupByName.get(name);
+  if (g && g.n && g.c.length === 25) return {name: g.name, v: g.c, group: true};
+  const p = BASE.status === 'ready' && BASE.byName.get(name);
+  return p ? {name: p.name, v: baseAvg(p).v, group: false} : null;
+}
+function geoTarget(){ return geoPick(S.geo.target) || geoPick(S.selected); }
+function geoDistances(tg){
+  const pts = geoPoints();
+  let sum = 0; for (let k = 0; k < tg.v.length; k++) sum += tg.v[k] * (k + 1);
+  const key = tg.name + '|' + sum.toFixed(9) + '|' + pts.length;
+  if (geoD && geoDKey === key) return geoD;
+  geoD = Float64Array.from(pts, q => dist(tg.v, q.v)); geoDKey = key; geoHeat = null;
+  return geoD;
+}
+function geoIn(r, lat, lon){
+  if (r === 'world') return true;
+  const b = GEO_REGIONS[r]; let x = lon;
+  if (x < b[0]) x += 360;
+  return x >= b[0] && x <= b[2] && lat >= b[1] && lat <= b[3];
+}
+function geoRegionName(r){ return t('geoR_' + r); }
+function geoMakeProj(r){
+  const b = GEO_REGIONS[r];
+  if (r === 'world') return window.d3.geoNaturalEarth1();
+  return window.d3.geoAzimuthalEqualArea().rotate([-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2]).clipAngle(110);
+}
+function geoFit(r, W, H){
+  const b = GEO_REGIONS[r], pts = [], pad = 12;
+  for (let i = 0; i <= 24; i++){ const x = b[0] + (b[2] - b[0]) * i / 24; pts.push([x, b[1]], [x, b[3]]); }
+  for (let i = 0; i <= 12; i++){ const y = b[1] + (b[3] - b[1]) * i / 12; pts.push([b[0], y], [b[2], y]); }
+  const proj = geoMakeProj(r).fitExtent([[pad, pad], [W - pad, H - pad]],
+    {type: 'MultiPoint', coordinates: pts.map(([x, y]) => [x > 180 ? x - 360 : Math.max(-179.99, Math.min(179.99, x)), y])});
+  const tr = proj.translate();
+  return {region: r, W, H, s: proj.scale(), tx: tr[0], ty: tr[1]};
+}
+function geoProj(){ return geoMakeProj(geoView.region).scale(geoView.s).translate([geoView.tx, geoView.ty]).precision(0.4); }
+const geoViewKey = () => [geoView.region, geoView.s.toFixed(3), geoView.tx.toFixed(2), geoView.ty.toFixed(2), geoW, geoH].join('|');
+
+// Сглаживание: каждая клетка суши — среднее расстояний популяций с гауссовым весом по расстоянию в километрах.
+function geoComputeHeat(proj, d){
+  const W = geoW, H = geoH, cell = W * H > 300000 ? 3 : 2;
+  const gw = Math.ceil(W / cell), gh = Math.ceil(H / cell);
+  const mask = document.createElement('canvas'); mask.width = gw; mask.height = gh;
+  const mc = mask.getContext('2d', {willReadFrequently: true});
+  mc.setTransform(1 / cell, 0, 0, 1 / cell, 0, 0);
+  mc.fillStyle = '#000'; mc.strokeStyle = '#000'; mc.lineWidth = cell * 2.5;
+  mc.fill(geoPaths.land); mc.stroke(geoPaths.land);
+  const ma = mc.getImageData(0, 0, gw, gh).data;
+  const pts = geoPts, n = pts.length, px = pts.px, py = pts.py, pz = pts.pz, dw = pts.dw, tmp = new Float64Array(n);
+  // радиус растёт там, где популяций мало: берём не меньше половины расстояния до 5-й ближайшей,
+  // иначе пустая пустыня целиком окрашивается в цвет одной ближайшей популяции
+  const sig = S.geo.sigma / R_EARTH, K = 5, best = new Float64Array(K);
+  const val = new Float32Array(gw * gh).fill(NaN), fade = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++){
+    for (let i = 0; i < gw; i++){
+      const idx = j * gw + i;
+      if (!ma[idx * 4 + 3]) continue;
+      const ll = proj.invert([(i + 0.5) * cell, (j + 0.5) * cell]);
+      if (!ll || !isFinite(ll[0]) || !isFinite(ll[1]) || ll[1] < -60) continue;
+      const la = ll[1] * Math.PI / 180, lo = ll[0] * Math.PI / 180, cl = Math.cos(la);
+      const ux = cl * Math.cos(lo), uy = cl * Math.sin(lo), uz = Math.sin(la);
+      best.fill(Infinity);
+      for (let k = 0; k < n; k++){
+        const c = 2 - 2 * (ux * px[k] + uy * py[k] + uz * pz[k]); tmp[k] = c;
+        if (c < best[K - 1]){ let m = K - 1; while (m > 0 && best[m - 1] > c){ best[m] = best[m - 1]; m--; } best[m] = c; }
+      }
+      const mn = best[0], se = Math.max(sig, 0.5 * Math.sqrt(Math.max(0, best[K - 1]))), s2 = 2 * se * se, cut = 30 * s2;
+      let sw = 0, sv = 0;
+      for (let k = 0; k < n; k++){ const c = tmp[k] - mn; if (c > cut) continue; const w = Math.exp(-c / s2) * dw[k]; sw += w; sv += w * d[k]; }
+      val[idx] = sv / sw;
+      const km = Math.sqrt(Math.max(0, mn)) * R_EARTH;
+      fade[idx] = km <= 600 ? 1 : Math.max(0.3, 1 - (km - 600) / 1600);
+    }
+  }
+  return {gw, gh, cell, val, fade};
+}
+function geoColorize(h, lo, hi){
+  const img = new ImageData(h.gw, h.gh), a = img.data, span = (hi - lo) || 1e-9;
+  for (let i = 0; i < h.val.length; i++){
+    const v = h.val[i]; if (v !== v) continue;
+    let x = (v - lo) / span; x = x < 0 ? 0 : x > 1 ? 1 : x;
+    const c = Math.round(x * 255) * 3, o = i * 4;
+    a[o] = GEO_LUT[c]; a[o + 1] = GEO_LUT[c + 1]; a[o + 2] = GEO_LUT[c + 2]; a[o + 3] = Math.round(255 * h.fade[i]);
+  }
+  const cv = document.createElement('canvas'); cv.width = h.gw; cv.height = h.gh;
+  cv.getContext('2d').putImageData(img, 0, 0);
+  return cv;
+}
+function geoScale(d){
+  if (!S.geo.auto){
+    const lo = Math.max(0, +S.geo.lo || 0), hi = Math.max(lo + 0.001, +S.geo.hi || 0.2);
+    return [lo, hi];
+  }
+  const arr = [];
+  geoPts.forEach((q, i) => { if (geoIn(S.geo.region, q.lat, q.lon)) arr.push(d[i]); });
+  if (!arr.length) return [0, 0.2];
+  arr.sort((a, b) => a - b);
+  const lo = arr[0], hi = arr[Math.floor((arr.length - 1) * 0.66)];
+  return [lo, Math.max(hi, lo + 0.02)];
+}
+
+function resizeGeo(){
+  const w = geoWrap.clientWidth, h = geoWrap.clientHeight;
+  if (!w || !h) return;
+  if (w === geoW && h === geoH) return;
+  geoW = w; geoH = h; gctx = sizeCanvas(geoCanvas, w, h);
+  geoView = null; geoHeat = null; geoPaths = null;
+  drawGeo();
+}
+function drawGeo(){
+  if (geoQueued) return;
+  geoQueued = true;
+  // кадр анимации, а если вкладка в фоне и кадров нет — таймер
+  const run = () => { if (!geoQueued) return; geoQueued = false; paintGeoNow(); };
+  requestAnimationFrame(run); setTimeout(run, 120);
+}
+function geoMessage(title, text){
+  const el = $('geoEmpty');
+  el.hidden = !title;
+  if (title){ el.querySelector('b').textContent = title; $('geoEmptyText').textContent = text || ''; }
+}
+function paintGeoNow(){
+  if (S.tab !== 'geo') return;
+  if (!geoW){ resizeGeo(); if (!geoW) return; }
+  renderGeoControls();
+  const ctx = gctx;
+  if (GEOLIB.status !== 'ready'){
+    ctx.clearRect(0, 0, geoW, geoH); geoFrame = null; geoInfo(null);
+    if (GEOLIB.status === 'error') geoMessage(t('geoErrTitle'), t('geoErr', GEOLIB.error));
+    else { geoMessage(t('geoLoading'), ''); loadGeoLib().then(() => drawGeo()); }
+    return;
+  }
+  if (!geoView || geoView.W !== geoW || geoView.H !== geoH || geoView.region !== S.geo.region){ geoView = geoFit(S.geo.region, geoW, geoH); geoHeat = null; }
+  const proj = geoProj(), vk = geoViewKey();
+  if (!geoPaths || geoPaths.key !== vk){
+    const gp = window.d3.geoPath(proj);
+    geoPaths = {key: vk, land: new Path2D(gp(GEOLIB.land)), borders: new Path2D(gp(GEOLIB.borders)), sphere: new Path2D(gp({type: 'Sphere'}))};
+  }
+  const tg = BASE.status === 'ready' ? geoTarget() : null;
+  ctx.clearRect(0, 0, geoW, geoH);
+  ctx.fillStyle = T.surface; ctx.fillRect(0, 0, geoW, geoH);
+  ctx.fillStyle = T.surface2; ctx.fill(geoPaths.land);
+  geoXY = null; geoLast = null;
+  if (!tg){
+    geoStrokes(ctx);
+    if (BASE.status === 'error') geoMessage(t('geoBaseErr'), BASE.error);
+    else if (BASE.status !== 'ready') geoMessage(t('geoLoading'), '');
+    else if (own.length && ownDims !== 25) geoMessage(t('geoNoTarget'), t('geoNotG25'));
+    else geoMessage(t('geoNoTarget'), t('geoNoTargetText'));
+    geoInfo(null); geoSnapshot();
+    return;
+  }
+  geoMessage('');
+  geoPoints();
+  const d = geoDistances(tg);
+  const hk = vk + '|' + geoDKey + '|' + S.geo.sigma;
+  if (!geoHeat || geoHeat.key !== hk){ geoHeat = geoComputeHeat(proj, d); geoHeat.key = hk; }
+  const [lo, hi] = geoScale(d), ck = lo + '|' + hi;
+  if (!geoHeat.img || geoHeat.ck !== ck){ geoHeat.img = geoColorize(geoHeat, lo, hi); geoHeat.ck = ck; }
+  geoLast = {tg, d, lo, hi};
+
+  ctx.save(); ctx.clip(geoPaths.land);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(geoHeat.img, 0, 0, geoHeat.gw * geoHeat.cell, geoHeat.gh * geoHeat.cell);
+  ctx.restore();
+  geoStrokes(ctx);
+
+  // точки популяций
+  const pts = geoPts, n = pts.length, xy = new Float32Array(n * 2).fill(NaN);
+  const rot = geoView.region === 'world' ? null : geoMakeProj(geoView.region).rotate(), ctr = rot && [-rot[0], -rot[1]];
+  for (let i = 0; i < n; i++){
+    const q = pts[i];
+    if (ctr && window.d3.geoDistance([q.lon, q.lat], ctr) > 1.7) continue;
+    const p = proj([q.lon, q.lat]);
+    if (!p || p[0] < -8 || p[0] > geoW + 8 || p[1] < -8 || p[1] > geoH + 8) continue;
+    xy[2 * i] = p[0]; xy[2 * i + 1] = p[1];
+  }
+  geoXY = xy;
+  if (S.geo.points){
+    for (let i = 0; i < n; i++){
+      const x = xy[2 * i]; if (x !== x) continue;
+      const y = xy[2 * i + 1];
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fillStyle = T.surface; ctx.globalAlpha = 0.6; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 1.2, 0, Math.PI * 2); ctx.fillStyle = T.ink; ctx.globalAlpha = 0.7; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // цель
+  const tl = GEO[tg.name];
+  if (tl){
+    const p = proj([tl[1], tl[0]]);
+    if (p){
+      ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, Math.PI * 2); ctx.strokeStyle = T.surface; ctx.lineWidth = 4; ctx.stroke();
+      ctx.strokeStyle = T.ink; ctx.lineWidth = 2; ctx.stroke();
+    }
+  }
+  // подписи ближайших популяций (в кадре)
+  if (S.geo.labels){
+    const order = Array.from({length: n}, (_, i) => i).filter(i => xy[2 * i] === xy[2 * i] && pts[i].name !== tg.name).sort((a, b) => d[a] - d[b]);
+    const boxes = [], K = 8;
+    const hit = (b) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    let shown = 0;
+    for (const i of order){
+      if (shown >= K) break;
+      const x = xy[2 * i], y = xy[2 * i + 1], name = pts[i].name, dv = fmt(d[i], 3);
+      const w1 = measure(ctx, FONT_LABEL, name), w2 = measure(ctx, FONT_MONO, dv), w = w1 + 6 + w2;
+      let placed = null;
+      for (const [lx, ly] of [[x + 7, y], [x - 7 - w, y], [x - w / 2, y - 12], [x - w / 2, y + 12]]){
+        const b = [lx - 2, ly - 8, lx + w + 2, ly + 8];
+        if (b[0] < 2 || b[2] > geoW - 2 || b[1] < 2 || b[3] > geoH - 2 || hit(b)) continue;
+        placed = [lx, ly, b]; break;
+      }
+      if (!placed) continue;
+      boxes.push(placed[2]); shown++;
+      const [lx, ly] = placed;
+      ctx.font = FONT_LABEL; ctx.strokeStyle = T.surface; ctx.lineWidth = 3.5; ctx.strokeText(name, lx, ly);
+      ctx.fillStyle = T.ink; ctx.fillText(name, lx, ly);
+      ctx.font = FONT_MONO; ctx.strokeText(dv, lx + w1 + 6, ly); ctx.fillStyle = T.ink2; ctx.fillText(dv, lx + w1 + 6, ly);
+    }
+  }
+  geoSnapshot();
+  if (geoHover >= 0 && geoXY && geoXY[2 * geoHover] === geoXY[2 * geoHover]){
+    ctx.beginPath(); ctx.arc(geoXY[2 * geoHover], geoXY[2 * geoHover + 1], 6, 0, Math.PI * 2); ctx.strokeStyle = T.ink; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  geoInfo(geoLast);
+}
+function geoStrokes(ctx){
+  if (S.geo.borders){ ctx.strokeStyle = T.dark ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.75)'; ctx.lineWidth = 0.6; ctx.stroke(geoPaths.borders); }
+  ctx.strokeStyle = T.lineStrong; ctx.lineWidth = 0.7; ctx.stroke(geoPaths.land);
+  ctx.strokeStyle = T.line; ctx.lineWidth = 1; ctx.stroke(geoPaths.sphere);
+}
+function geoSnapshot(){
+  if (!geoFrame) geoFrame = document.createElement('canvas');
+  if (geoFrame.width !== geoCanvas.width || geoFrame.height !== geoCanvas.height){ geoFrame.width = geoCanvas.width; geoFrame.height = geoCanvas.height; }
+  const c = geoFrame.getContext('2d'); c.clearRect(0, 0, geoFrame.width, geoFrame.height); c.drawImage(geoCanvas, 0, 0);
+  geoFrame.view = {s: geoView.s, tx: geoView.tx, ty: geoView.ty};
+}
+// быстрый предпросмотр при перетаскивании и масштабировании: растягиваем последний кадр
+function geoPreview(){
+  if (!geoFrame || !geoFrame.view) return;
+  const f = geoView.s / geoFrame.view.s, ox = geoView.tx - f * geoFrame.view.tx, oy = geoView.ty - f * geoFrame.view.ty;
+  const ctx = gctx;
+  ctx.clearRect(0, 0, geoW, geoH); ctx.fillStyle = T.surface; ctx.fillRect(0, 0, geoW, geoH);
+  ctx.drawImage(geoFrame, 0, 0, geoFrame.width, geoFrame.height, ox, oy, geoW * f, geoH * f);
+}
+function geoInfo(st){
+  const ex = BASE.status === 'ready' ? geoExcluded() : {dia: 0, out: 0};
+  $('geoRamp').style.background = `linear-gradient(90deg, ${GEO_RAMP.join(', ')})`;
+  if (!st){
+    $('geoTitle').textContent = geoRegionName(S.geo.region);
+    $('geoStats').textContent = ''; $('geoClosest').innerHTML = '—'; $('geoFarthest').innerHTML = '—'; $('geoRange').textContent = '';
+    return;
+  }
+  const {tg, d, lo, hi} = st;
+  let cnt = 0, ci = -1, fi = -1;
+  geoPts.forEach((q, i) => {
+    if (!geoIn(S.geo.region, q.lat, q.lon)) return;
+    cnt++;
+    if (q.name !== tg.name && (ci < 0 || d[i] < d[ci])) ci = i;
+    if (fi < 0 || d[i] > d[fi]) fi = i;
+  });
+  $('geoTitle').textContent = `${tg.name} — ${geoRegionName(S.geo.region)}`;
+  $('geoStats').textContent = t('geoStats', cnt, ex.dia, ex.out, fmt(lo, 3), fmt(hi, 3));
+  const item = (i) => i < 0 ? '—' : `${esc(geoPts[i].name)}<span class="d">${fmt(d[i])}</span>`;
+  $('geoClosest').innerHTML = item(ci); $('geoFarthest').innerHTML = item(fi);
+  $('geoRange').textContent = `${fmt(lo, 3)} – ${fmt(hi, 3)}`;
+  if (S.geo.auto){ $('geoLo').value = lo.toFixed(3); $('geoHi').value = hi.toFixed(3); }
+}
+function renderGeoControls(){
+  const sig = [LANG, BASE.status, groupsAll.map(g => g.name).join('\u0001')].join('|');
+  if (sig !== geoCtlSig){
+    geoCtlSig = sig;
+    $('geoRegion').innerHTML = Object.keys(GEO_REGIONS).map(r => `<option value="${r}">${esc(geoRegionName(r))}</option>`).join('');
+    const mine = groupsAll.filter(g => g.n > 0).map(g => g.name);
+    const baseNames = BASE.status === 'ready' ? BASE.pops.map(p => p.name).filter(nm => !groupByName.has(nm)) : [];
+    $('geoTargetSel').innerHTML =
+      (mine.length ? `<optgroup label="${esc(t('geoOptGroups'))}">${mine.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '') +
+      (baseNames.length ? `<optgroup label="${esc(t('geoOptBase'))}">${baseNames.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '');
+  }
+  $('geoRegion').value = S.geo.region;
+  const tg = BASE.status === 'ready' ? geoTarget() : null;
+  if (tg) $('geoTargetSel').value = tg.name;
+  $('geoPoints').checked = !!S.geo.points; $('geoLabels').checked = !!S.geo.labels; $('geoBorders').checked = !!S.geo.borders;
+  $('geoAuto').checked = !!S.geo.auto;
+  $('geoLo').disabled = $('geoHi').disabled = !!S.geo.auto;
+  if (!S.geo.auto){ if (document.activeElement !== $('geoLo')) $('geoLo').value = (+S.geo.lo).toFixed(3); if (document.activeElement !== $('geoHi')) $('geoHi').value = (+S.geo.hi).toFixed(3); }
+  $('geoSigma').value = String(S.geo.sigma); $('geoSigmaVal').textContent = t('geoKm', S.geo.sigma);
+}
+function setGeoTarget(name){
+  if (groupByName.has(name) && groupByName.get(name).n){ select(name); return; }
+  S.geo.target = name; geoHover = -1; $('geoTip').hidden = true;
+  drawGeo(); save();
+}
+
+// подсказка и клик
+const geoRel = (e) => { const r = geoCanvas.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+function geoPointAt(x, y){
+  if (!geoXY) return -1;
+  let best = -1, bd = 81;
+  for (let i = 0; i < geoPts.length; i++){
+    const px = geoXY[2 * i]; if (px !== px) continue;
+    const dx = px - x, dy = geoXY[2 * i + 1] - y, dd = dx * dx + dy * dy;
+    if (dd < bd){ bd = dd; best = i; }
+  }
+  return best;
+}
+function geoTipAt(x, y){
+  const tip = $('geoTip');
+  if (!geoLast){ tip.hidden = true; return; }
+  const {tg, d} = geoLast;
+  const i = geoPointAt(x, y);
+  if (i !== geoHover){ geoHover = i; if (geoFrame) { geoPreview(); if (i >= 0){ gctx.beginPath(); gctx.arc(geoXY[2 * i], geoXY[2 * i + 1], 6, 0, Math.PI * 2); gctx.strokeStyle = T.ink; gctx.lineWidth = 1.5; gctx.stroke(); } } }
+  if (i >= 0){
+    const q = geoPts[i];
+    showTip(tip, geoWrap, x, y, `<b>${esc(q.name)}</b><br>${esc(t('geoTipDist', tg.name))}: <span class="mono">${fmt(d[i])}</span><br>${esc(regionName(q.region))} · ${esc(t('nSamples', q.n))}` +
+      (q.name !== tg.name ? `<br><span class="muted-inv">${esc(t('geoTipClick'))}</span>` : ''));
+    geoCanvas.style.cursor = 'pointer';
+    return;
+  }
+  geoCanvas.style.cursor = '';
+  const h = geoHeat;
+  if (!h){ tip.hidden = true; return; }
+  const ci = Math.floor(x / h.cell), cj = Math.floor(y / h.cell);
+  const v = (ci >= 0 && cj >= 0 && ci < h.gw && cj < h.gh) ? h.val[cj * h.gw + ci] : NaN;
+  if (v !== v){ tip.hidden = true; return; }
+  const ll = geoProj().invert([x, y]);
+  if (!ll){ tip.hidden = true; return; }
+  const la = ll[1] * Math.PI / 180, lo = ll[0] * Math.PI / 180, cl = Math.cos(la);
+  const ux = cl * Math.cos(lo), uy = cl * Math.sin(lo), uz = Math.sin(la);
+  let k = -1, mx = -2;
+  for (let j = 0; j < geoPts.length; j++){ const dot = ux * geoPts.px[j] + uy * geoPts.py[j] + uz * geoPts.pz[j]; if (dot > mx){ mx = dot; k = j; } }
+  const km = Math.round(Math.acos(Math.min(1, mx)) * R_EARTH);
+  showTip(tip, geoWrap, x, y, `${esc(t('geoTipHere'))}: <span class="mono">≈ ${fmt(v)}</span><br>${esc(t('geoTipNearest', geoPts[k].name, fmtInt(km)))}: <span class="mono">${fmt(d[k])}</span>`);
+}
+function geoZoomAt(x, y, f){
+  if (!geoView) return;
+  const s = Math.max(geoView.s * 0.25, Math.min(geoView.s * f, 60000));
+  f = s / geoView.s;
+  geoView.tx = (geoView.tx - x) * f + x; geoView.ty = (geoView.ty - y) * f + y; geoView.s = s;
+}
+geoCanvas.addEventListener('pointerdown', (e) => {
+  if (!geoView || GEOLIB.status !== 'ready') return;
+  geoCanvas.setPointerCapture(e.pointerId);
+  geoDrag = {x: e.clientX, y: e.clientY, tx: geoView.tx, ty: geoView.ty, moved: false};
+  $('geoTip').hidden = true;
+});
+geoCanvas.addEventListener('pointermove', (e) => {
+  const p = geoRel(e);
+  if (geoDrag){
+    const dx = e.clientX - geoDrag.x, dy = e.clientY - geoDrag.y;
+    if (!geoDrag.moved && Math.hypot(dx, dy) < 4) return;
+    geoDrag.moved = true; geoCanvas.classList.add('grabbing');
+    geoView.tx = geoDrag.tx + dx; geoView.ty = geoDrag.ty + dy;
+    geoPreview();
+    return;
+  }
+  geoTipAt(p.x, p.y);
+});
+function geoEnd(e){
+  if (!geoDrag) return;
+  const moved = geoDrag.moved; geoDrag = null; geoCanvas.classList.remove('grabbing');
+  if (moved){ drawGeo(); return; }
+  const p = geoRel(e), i = geoPointAt(p.x, p.y);
+  if (i >= 0 && geoLast && geoPts[i].name !== geoLast.tg.name) setGeoTarget(geoPts[i].name);
+}
+geoCanvas.addEventListener('pointerup', geoEnd);
+geoCanvas.addEventListener('pointercancel', () => { if (geoDrag){ geoDrag = null; geoCanvas.classList.remove('grabbing'); drawGeo(); } });
+geoCanvas.addEventListener('pointerleave', () => { if (!geoDrag){ $('geoTip').hidden = true; if (geoHover >= 0){ geoHover = -1; geoPreview(); } } });
+geoCanvas.addEventListener('wheel', (e) => {
+  if (!geoView) return;
+  e.preventDefault(); $('geoTip').hidden = true;
+  const p = geoRel(e);
+  geoZoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018)));
+  geoPreview();
+  clearTimeout(geoWheelT); geoWheelT = setTimeout(drawGeo, 180);
+}, {passive: false});
+geoCanvas.addEventListener('dblclick', (e) => { const p = geoRel(e); geoZoomAt(p.x, p.y, 2); geoPreview(); drawGeo(); });
+$('geoZoomIn').onclick = () => { geoZoomAt(geoW / 2, geoH / 2, 1.6); geoPreview(); drawGeo(); };
+$('geoZoomOut').onclick = () => { geoZoomAt(geoW / 2, geoH / 2, 1 / 1.6); geoPreview(); drawGeo(); };
+$('geoZoomFit').onclick = () => { geoView = null; drawGeo(); };
+$('geoRegion').onchange = () => { S.geo.region = $('geoRegion').value; geoView = null; drawGeo(); save(); };
+$('geoTargetSel').onchange = () => setGeoTarget($('geoTargetSel').value);
+const geoOpt = (id, key) => { $(id).onchange = () => { S.geo[key] = $(id).checked; drawGeo(); save(); }; };
+geoOpt('geoPoints', 'points'); geoOpt('geoLabels', 'labels'); geoOpt('geoBorders', 'borders');
+$('geoAuto').onchange = () => {
+  S.geo.auto = $('geoAuto').checked;
+  if (!S.geo.auto && geoLast){ S.geo.lo = +geoLast.lo.toFixed(3); S.geo.hi = +geoLast.hi.toFixed(3); }
+  drawGeo(); save();
+};
+const geoScaleInput = () => {
+  const lo = parseFloat($('geoLo').value), hi = parseFloat($('geoHi').value);
+  if (isFinite(lo)) S.geo.lo = Math.max(0, lo);
+  if (isFinite(hi)) S.geo.hi = Math.max(0.001, hi);
+  drawGeo(); save();
+};
+$('geoLo').oninput = geoScaleInput; $('geoHi').oninput = geoScaleInput;
+$('geoSigma').oninput = () => { S.geo.sigma = +$('geoSigma').value; $('geoSigmaVal').textContent = t('geoKm', S.geo.sigma); drawGeo(); };
+$('geoSigma').onchange = () => save();
+$('geoPng').hidden = window.self !== window.top;
+$('geoPng').onclick = () => {
+  if (!geoLast || !geoFrame) return;
+  const {tg, lo, hi} = geoLast, dpr = geoCanvas.width / geoW, foot = 56;
+  const cv = document.createElement('canvas'); cv.width = geoCanvas.width; cv.height = geoCanvas.height + Math.round(foot * dpr);
+  const c = cv.getContext('2d');
+  c.fillStyle = T.surface; c.fillRect(0, 0, cv.width, cv.height);
+  c.drawImage(geoFrame, 0, 0);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const y0 = geoH + 10;
+  c.fillStyle = T.ink; c.textBaseline = 'top'; c.font = '500 14px "IBM Plex Sans",system-ui,sans-serif';
+  c.fillText(`${tg.name} — ${geoRegionName(S.geo.region)}`, 16, y0);
+  const gx = 16, gy = y0 + 26, gwid = 220, grad = c.createLinearGradient(gx, 0, gx + gwid, 0);
+  GEO_RAMP.forEach((h, i) => grad.addColorStop(i / (GEO_RAMP.length - 1), h));
+  c.fillStyle = grad; c.fillRect(gx, gy, gwid, 8);
+  c.font = FONT_MONO; c.fillStyle = T.ink2; c.textBaseline = 'middle';
+  c.fillText(`${t('geoCloser')} ${fmt(lo, 3)}  →  ${t('geoFarther')} ${fmt(hi, 3)}   ·   Eurogenes Global25`, gx + gwid + 12, gy + 4);
+  cv.toBlob((b) => {
+    if (!b) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = `g25-${tg.name.replace(/[^\w.-]+/g, '_')}-${S.geo.region}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+};
+new ResizeObserver(() => { if (S.tab === 'geo') resizeGeo(); }).observe(geoWrap);
+
 /* ---------- actions ---------- */
 function renderAll(){
   renderStats(); renderParseStatus(); renderGroupList(); renderSelected(); renderLegend(); renderFit(); renderViews();
@@ -1851,6 +2464,7 @@ function renderLegend(){
 function renderViews(){
   if (S.tab === 'map') drawMap();
   else if (S.tab === 'matrix') drawMatrix();
+  else if (S.tab === 'geo') drawGeo();
   else drawTree();
 }
 function afterData(refit = true){
@@ -1882,7 +2496,7 @@ function compose(refit = true){
   afterData(refit);
 }
 function select(name){
-  S.selected = name;
+  S.selected = name; S.geo.target = '';
   hover = null; $('tip').hidden = true;
   if (S.method === 'radar'){ buildLayout(); fitView(); }
   renderGroupList(); renderSelected(); renderFit(); renderViews(); save();
@@ -1909,7 +2523,8 @@ function setMethod(m){
 function setTab(t){
   S.tab = t;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
-  $('view-map').hidden = t !== 'map'; $('view-matrix').hidden = t !== 'matrix'; $('view-tree').hidden = t !== 'tree';
+  $('view-map').hidden = t !== 'map'; $('view-matrix').hidden = t !== 'matrix'; $('view-tree').hidden = t !== 'tree'; $('view-geo').hidden = t !== 'geo';
+  if (t === 'geo'){ resizeGeo(); loadGeoLib().then(() => drawGeo()); }
   if (t === 'map'){ resizeMap(); setBusy((S.method === 'mds' || S.method === 'radar') && Dm && !mds, 0); }
   renderViews(); save();
 }
@@ -2153,6 +2768,7 @@ let startText = '';
 if (saved){
   for (const k of Object.keys(S)) if (saved[k] !== undefined) S[k] = saved[k];
   S.show = Object.assign({samples: false, labels: true, links: true, hulls: false}, saved.show || {});
+  S.geo = Object.assign({}, GEO_DEFAULTS, saved.geo || {});
   if (!(saved.ver >= 2)) S.show.samples = false; // точки образцов теперь скрыты по умолчанию
   if (!(saved.ver >= 3)) S.regionColors = true;  // цвет по регионам теперь включён по умолчанию
   S.ver = 3;
@@ -2175,7 +2791,7 @@ $('input').value = startText;
 renderBase();
 build(startText);
 if (saved && saved.tooBig && !startText) $('parseStatus').textContent = t('tooBig');
-setTab(S.tab || 'map');
+setTab(['map', 'matrix', 'tree', 'geo'].includes(S.tab) ? S.tab : 'map');
 loadBase().then(() => {
   if (BASE.status === 'ready'){ S.base.pops = S.base.pops.filter(n => BASE.byName.has(n)); fillRegionSelect(); }
   renderBase(); compose();
