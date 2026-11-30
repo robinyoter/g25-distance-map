@@ -201,7 +201,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .geo-target{max-width:260px}
 .axis-pick input[type=number]{width:80px;min-height:28px;padding:3px 8px;font:12px/16px var(--f-mono);color:var(--ink);background:var(--surface);
   border:1px solid var(--line-strong);border-radius:8px}
-.axis-pick input[type=number]:disabled{color:var(--muted);background:var(--surface-2)}
+.geo-sw{width:10px;height:10px;border-radius:3px;flex:none}
 .axis-pick input[type=range]{width:128px;accent-color:var(--ink);margin:0}
 .geohead{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 24px;padding:12px 16px;border-bottom:1px solid var(--line)}
 .geohead b{display:block;font:500 15px/20px var(--f-body);color:var(--ink);overflow-wrap:anywhere}
@@ -430,12 +430,14 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
         <button type="button" id="geoPng" data-i18n-title="geoPngTitle" title="Скачать карту картинкой"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span>PNG</span></button>
       </div>
       <div class="toolbar">
-        <span class="axis-pick"><span data-i18n="geoScaleLbl">Шкала</span>
-          <input type="number" id="geoLo" step="0.005" min="0" aria-label="min"><span>–</span><input type="number" id="geoHi" step="0.005" min="0" aria-label="max">
-        </span>
+        <label class="axis-pick" data-i18n-title="geoRedTitle" title="Это расстояние и всё, что ближе, — самый красный цвет"><span class="geo-sw" style="background:#a50026"></span><span data-i18n="geoRed">Красный до</span>
+          <input type="number" id="geoLo" step="0.005" min="0"></label>
+        <label class="axis-pick" data-i18n-title="geoBlueTitle" title="С этого расстояния и дальше всё синее"><span class="geo-sw" style="background:#313695"></span><span data-i18n="geoBlue">Синий от</span>
+          <input type="number" id="geoHi" step="0.005" min="0"></label>
         <div class="checks"><label data-i18n-title="geoAutoTitle" title="Красный — самая близкая популяция в области, синий — две трети популяций области и дальше"><input type="checkbox" id="geoAuto"> <span data-i18n="geoAuto">Авто</span></label></div>
         <label class="axis-pick" data-i18n-title="geoSmoothTitle" title="Радиус, на котором соседние популяции смешиваются в один цвет"><span data-i18n="geoSmooth">Сглаживание</span>
           <input type="range" id="geoSigma" min="100" max="1000" step="50"><span class="mono" id="geoSigmaVal"></span></label>
+        <label class="axis-pick"><span data-i18n="geoProjLbl">Проекция</span><select id="geoProjSel"></select></label>
       </div>
       <div class="geohead">
         <div><b id="geoTitle"></b><span class="stats" id="geoStats"></span></div>
@@ -549,8 +551,11 @@ const I18N = {
     groupsHint: 'Чтобы объединить группы, выберите одну и дайте ей имя другой',
     tabMap: 'Карта', tabMatrix: 'Матрица расстояний', tabTree: 'Дерево', tabGeo: 'Карта мира',
     geoArea: 'Область', geoTargetLbl: 'Цель', geoPoints: 'Точки', geoPointsTitle: 'Места, откуда взяты популяции базы',
-    geoLabels: 'Подписи ближайших', geoBorders: 'Границы', geoScaleLbl: 'Шкала', geoAuto: 'Авто',
-    geoAutoTitle: 'Красный — самая близкая популяция в области, синий — две трети популяций области и дальше',
+    geoLabels: 'Подписи ближайших', geoBorders: 'Границы', geoAuto: 'Авто',
+    geoRed: 'Красный до', geoRedTitle: 'Это расстояние и всё, что ближе, — самый красный цвет',
+    geoBlue: 'Синий от', geoBlueTitle: 'С этого расстояния и дальше всё синее',
+    geoAutoTitle: 'Подобрать шкалу самому: красный — самая близкая популяция в области, синий — две трети популяций области и дальше',
+    geoProjLbl: 'Проекция', geoProj_miller: 'Обычная (Миллер)', geoProj_merc: 'Меркатор', geoProj_equi: 'Широкая',
     geoSmooth: 'Сглаживание', geoSmoothTitle: 'Радиус, на котором соседние популяции смешиваются в один цвет',
     geoKm: (n) => `${n} км`, geoPngTitle: 'Скачать карту картинкой', geoFit: 'Вся область',
     geoClosest: 'Ближе всего', geoFarthest: 'Дальше всего', geoCloser: 'ближе', geoFarther: 'дальше',
@@ -678,8 +683,11 @@ const I18N = {
     groupsHint: 'To merge groups, select one and give it the name of another',
     tabMap: 'Map', tabMatrix: 'Distance matrix', tabTree: 'Tree', tabGeo: 'World map',
     geoArea: 'Area', geoTargetLbl: 'Target', geoPoints: 'Points', geoPointsTitle: 'Where the base populations come from',
-    geoLabels: 'Nearest labels', geoBorders: 'Borders', geoScaleLbl: 'Scale', geoAuto: 'Auto',
-    geoAutoTitle: 'Red is the closest population in the area, blue covers two thirds of the area’s populations and beyond',
+    geoLabels: 'Nearest labels', geoBorders: 'Borders', geoAuto: 'Auto',
+    geoRed: 'Red up to', geoRedTitle: 'This distance and anything closer is the deepest red',
+    geoBlue: 'Blue from', geoBlueTitle: 'From this distance on, everything is blue',
+    geoAutoTitle: 'Pick the scale for me: red is the closest population in the area, blue covers two thirds of the area’s populations and beyond',
+    geoProjLbl: 'Projection', geoProj_miller: 'Standard (Miller)', geoProj_merc: 'Mercator', geoProj_equi: 'Wide (equirectangular)',
     geoSmooth: 'Smoothing', geoSmoothTitle: 'Radius over which neighbouring populations blend into one colour',
     geoKm: (n) => `${n} km`, geoPngTitle: 'Download the map as an image', geoFit: 'Whole area',
     geoClosest: 'Closest', geoFarthest: 'Farthest', geoCloser: 'closer', geoFarther: 'farther',
@@ -905,10 +913,10 @@ function baseSelection(){
 const S = {
   groupMode: 'full', renames: {}, excluded: [], hidden: [],
   method: 'mds', axX: 0, axY: 1, flipX: false, flipY: false,
-  show: {samples: false, labels: true, links: true, hulls: false}, ver: 3, regionColors: true, theme: null, lang: null,
+  show: {samples: false, labels: true, links: true, hulls: false}, ver: 4, regionColors: true, theme: null, lang: null,
   selected: null, nearMode: 'groups', tab: 'map',
   base: {mode: 'ind', pops: []}, baseRegion: '', bannerOff: false, radarScale: 'sqrt',
-  geo: {region: 'weur', target: '', sigma: 300, auto: true, lo: 0, hi: 0.2, points: true, labels: true, borders: true}
+  geo: {region: 'weur', target: '', sigma: 150, auto: true, lo: 0, hi: 0.2, points: true, labels: true, borders: true, proj: 'miller'}
 };
 const GEO_DEFAULTS = Object.assign({}, S.geo);
 let builtText = '', own = [], ownDims = 0, baseNote = '';
@@ -1939,6 +1947,11 @@ const GEO_REGIONS = {
   cau: [36, 37.5, 51, 45.5], casia: [46, 30, 90, 56], sasia: [60, 5, 98, 37], easia: [95, 15, 146, 54],
   sib: [55, 45, 190, 78], afr: [-20, -36, 54, 38], amer: [-170, -56, -30, 74], ocean: [92, -47, 180, 25]
 };
+const GEO_PROJ = {
+  miller: () => window.d3.geoProjection(geoMillerRaw),
+  merc: () => window.d3.geoMercator(),
+  equi: () => window.d3.geoEquirectangular()
+};
 // ColorBrewer RdYlBu: красный — ближе, синий — дальше
 const GEO_RAMP = ['#a50026', '#d73027', '#f46d43', '#fdae61', '#fee090', '#ffffbf', '#e0f3f8', '#abd9e9', '#74add1', '#4575b4', '#313695'];
 const GEO_LUT = (() => {
@@ -1985,7 +1998,11 @@ function loadGeoLib(){
       if (!r.ok) throw new Error('HTTP ' + r.status);
       topo = await r.json();
     }
-    GEOLIB.land = window.topojson.feature(topo, topo.objects.land);
+    // Антарктиду не рисуем: популяций там нет, а на плоской карте она занимает весь низ
+    const keep = (g) => g.type !== 'MultiPolygon' ? g : Object.assign({}, g, {coordinates: g.coordinates.filter(pl => pl[0].some(c => c[1] > -60))});
+    const land = window.topojson.feature(topo, topo.objects.land);
+    GEOLIB.land = land.type === 'FeatureCollection' ? Object.assign({}, land, {features: land.features.map(f => Object.assign({}, f, {geometry: keep(f.geometry)}))})
+      : land.type === 'Feature' ? Object.assign({}, land, {geometry: keep(land.geometry)}) : keep(land);
     GEOLIB.borders = window.topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b);
     GEOLIB.status = 'ready';
   })().catch((e) => { GEOLIB.status = 'error'; GEOLIB.error = (e && e.message) || String(e); });
@@ -2047,22 +2064,25 @@ function geoIn(r, lat, lon){
   return x >= b[0] && x <= b[2] && lat >= b[1] && lat <= b[3];
 }
 function geoRegionName(r){ return t('geoR_' + r); }
-function geoMakeProj(r){
-  const b = GEO_REGIONS[r];
-  if (r === 'world') return window.d3.geoNaturalEarth1();
-  return window.d3.geoAzimuthalEqualArea().rotate([-(b[0] + b[2]) / 2, -(b[1] + b[3]) / 2]).clipAngle(110);
+// Все проекции цилиндрические: области — это просто разные кадры одной карты,
+// поэтому при отдалении материки сохраняют привычную форму
+function geoMillerRaw(l, p){ return [l, 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * p))]; }
+geoMillerRaw.invert = (x, y) => [x, 2.5 * Math.atan(Math.exp(0.8 * y)) - 0.625 * Math.PI];
+function geoMakeProj(r, kind){
+  const b = GEO_REGIONS[r], mk = GEO_PROJ[kind] || GEO_PROJ.miller;
+  return mk().rotate([r === 'world' ? 0 : -(b[0] + b[2]) / 2, 0]);
 }
 function geoFit(r, W, H){
-  const b = GEO_REGIONS[r], pts = [], pad = 12;
+  const b = GEO_REGIONS[r], pts = [], pad = 12, kind = S.geo.proj;
   for (let i = 0; i <= 24; i++){ const x = b[0] + (b[2] - b[0]) * i / 24; pts.push([x, b[1]], [x, b[3]]); }
   for (let i = 0; i <= 12; i++){ const y = b[1] + (b[3] - b[1]) * i / 12; pts.push([b[0], y], [b[2], y]); }
-  const proj = geoMakeProj(r).fitExtent([[pad, pad], [W - pad, H - pad]],
+  const proj = geoMakeProj(r, kind).fitExtent([[pad, pad], [W - pad, H - pad]],
     {type: 'MultiPoint', coordinates: pts.map(([x, y]) => [x > 180 ? x - 360 : Math.max(-179.99, Math.min(179.99, x)), y])});
   const tr = proj.translate();
-  return {region: r, W, H, s: proj.scale(), tx: tr[0], ty: tr[1]};
+  return {region: r, proj: kind, W, H, s: proj.scale(), fitS: proj.scale(), tx: tr[0], ty: tr[1]};
 }
-function geoProj(){ return geoMakeProj(geoView.region).scale(geoView.s).translate([geoView.tx, geoView.ty]).precision(0.4); }
-const geoViewKey = () => [geoView.region, geoView.s.toFixed(3), geoView.tx.toFixed(2), geoView.ty.toFixed(2), geoW, geoH].join('|');
+function geoProj(){ return geoMakeProj(geoView.region, geoView.proj).scale(geoView.s).translate([geoView.tx, geoView.ty]).precision(0.4); }
+const geoViewKey = () => [geoView.region, geoView.proj, geoView.s.toFixed(3), geoView.tx.toFixed(2), geoView.ty.toFixed(2), geoW, geoH].join('|');
 
 // Сглаживание: каждая клетка суши — среднее расстояний популяций с гауссовым весом по расстоянию в километрах.
 function geoComputeHeat(proj, d){
@@ -2158,7 +2178,7 @@ function paintGeoNow(){
     else { geoMessage(t('geoLoading'), ''); loadGeoLib().then(() => drawGeo()); }
     return;
   }
-  if (!geoView || geoView.W !== geoW || geoView.H !== geoH || geoView.region !== S.geo.region){ geoView = geoFit(S.geo.region, geoW, geoH); geoHeat = null; }
+  if (!geoView || geoView.W !== geoW || geoView.H !== geoH || geoView.region !== S.geo.region || geoView.proj !== S.geo.proj){ geoView = geoFit(S.geo.region, geoW, geoH); geoHeat = null; }
   const proj = geoProj(), vk = geoViewKey();
   if (!geoPaths || geoPaths.key !== vk){
     const gp = window.d3.geoPath(proj);
@@ -2195,10 +2215,8 @@ function paintGeoNow(){
 
   // точки популяций
   const pts = geoPts, n = pts.length, xy = new Float32Array(n * 2).fill(NaN);
-  const rot = geoView.region === 'world' ? null : geoMakeProj(geoView.region).rotate(), ctr = rot && [-rot[0], -rot[1]];
   for (let i = 0; i < n; i++){
     const q = pts[i];
-    if (ctr && window.d3.geoDistance([q.lon, q.lat], ctr) > 1.7) continue;
     const p = proj([q.lon, q.lat]);
     if (!p || p[0] < -8 || p[0] > geoW + 8 || p[1] < -8 || p[1] > geoH + 8) continue;
     xy[2 * i] = p[0]; xy[2 * i + 1] = p[1];
@@ -2300,18 +2318,18 @@ function renderGeoControls(){
   if (sig !== geoCtlSig){
     geoCtlSig = sig;
     $('geoRegion').innerHTML = Object.keys(GEO_REGIONS).map(r => `<option value="${r}">${esc(geoRegionName(r))}</option>`).join('');
+    $('geoProjSel').innerHTML = Object.keys(GEO_PROJ).map(k => `<option value="${k}">${esc(t('geoProj_' + k))}</option>`).join('');
     const mine = groupsAll.filter(g => g.n > 0).map(g => g.name);
     const baseNames = BASE.status === 'ready' ? BASE.pops.map(p => p.name).filter(nm => !groupByName.has(nm)) : [];
     $('geoTargetSel').innerHTML =
       (mine.length ? `<optgroup label="${esc(t('geoOptGroups'))}">${mine.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '') +
       (baseNames.length ? `<optgroup label="${esc(t('geoOptBase'))}">${baseNames.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '');
   }
-  $('geoRegion').value = S.geo.region;
+  $('geoRegion').value = S.geo.region; $('geoProjSel').value = S.geo.proj;
   const tg = BASE.status === 'ready' ? geoTarget() : null;
   if (tg) $('geoTargetSel').value = tg.name;
   $('geoPoints').checked = !!S.geo.points; $('geoLabels').checked = !!S.geo.labels; $('geoBorders').checked = !!S.geo.borders;
   $('geoAuto').checked = !!S.geo.auto;
-  $('geoLo').disabled = $('geoHi').disabled = !!S.geo.auto;
   if (!S.geo.auto){ if (document.activeElement !== $('geoLo')) $('geoLo').value = (+S.geo.lo).toFixed(3); if (document.activeElement !== $('geoHi')) $('geoHi').value = (+S.geo.hi).toFixed(3); }
   $('geoSigma').value = String(S.geo.sigma); $('geoSigmaVal').textContent = t('geoKm', S.geo.sigma);
 }
@@ -2363,7 +2381,9 @@ function geoTipAt(x, y){
 }
 function geoZoomAt(x, y, f){
   if (!geoView) return;
-  const s = Math.max(geoView.s * 0.25, Math.min(geoView.s * f, 60000));
+  // отдалять можно, пока весь мир не станет чуть уже окна
+  const sMin = Math.min(0.8 * geoW / (2 * Math.PI), geoView.fitS);
+  const s = Math.max(sMin, Math.min(geoView.s * f, 60000));
   f = s / geoView.s;
   geoView.tx = (geoView.tx - x) * f + x; geoView.ty = (geoView.ty - y) * f + y; geoView.s = s;
 }
@@ -2416,12 +2436,16 @@ $('geoAuto').onchange = () => {
   if (!S.geo.auto && geoLast){ S.geo.lo = +geoLast.lo.toFixed(3); S.geo.hi = +geoLast.hi.toFixed(3); }
   drawGeo(); save();
 };
+// правка любого из двух чисел выключает «Авто»: второе число берём таким, каким оно было на экране
 const geoScaleInput = () => {
   const lo = parseFloat($('geoLo').value), hi = parseFloat($('geoHi').value);
+  if (S.geo.auto && geoLast){ S.geo.lo = +geoLast.lo.toFixed(3); S.geo.hi = +geoLast.hi.toFixed(3); }
+  S.geo.auto = false;
   if (isFinite(lo)) S.geo.lo = Math.max(0, lo);
   if (isFinite(hi)) S.geo.hi = Math.max(0.001, hi);
   drawGeo(); save();
 };
+$('geoProjSel').onchange = () => { S.geo.proj = $('geoProjSel').value; geoView = null; drawGeo(); save(); };
 $('geoLo').oninput = geoScaleInput; $('geoHi').oninput = geoScaleInput;
 $('geoSigma').oninput = () => { S.geo.sigma = +$('geoSigma').value; $('geoSigmaVal').textContent = t('geoKm', S.geo.sigma); drawGeo(); };
 $('geoSigma').onchange = () => save();
@@ -2775,9 +2799,12 @@ if (saved){
   for (const k of Object.keys(S)) if (saved[k] !== undefined) S[k] = saved[k];
   S.show = Object.assign({samples: false, labels: true, links: true, hulls: false}, saved.show || {});
   S.geo = Object.assign({}, GEO_DEFAULTS, saved.geo || {});
+  if (!GEO_REGIONS[S.geo.region]) S.geo.region = GEO_DEFAULTS.region;
+  if (!GEO_PROJ[S.geo.proj]) S.geo.proj = GEO_DEFAULTS.proj;
   if (!(saved.ver >= 2)) S.show.samples = false; // точки образцов теперь скрыты по умолчанию
   if (!(saved.ver >= 3)) S.regionColors = true;  // цвет по регионам теперь включён по умолчанию
-  S.ver = 3;
+  if (!(saved.ver >= 4) && S.geo.sigma === 300) S.geo.sigma = GEO_DEFAULTS.sigma; // старое сглаживание по умолчанию размывало карту
+  S.ver = 4;
   if (saved.raw) startText = saved.raw;
 }
 if (!saved || !saved.base || !Array.isArray(saved.base.pops)) S.base = {mode: 'ind', pops: STARTER.slice()};

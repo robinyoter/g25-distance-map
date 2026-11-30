@@ -16,7 +16,7 @@ The interface is available in Russian and English, with a light and dark theme s
 - Расстояния во всех 25 измерениях, список ближайших групп и образцов
 - Карты: MDS, радар от выбранной группы с точными расстояниями, PCA, исходные оси PC1/PC2
 - Матрица расстояний, дерево UPGMA, оценка искажений карты (stress и диаграмма Шепарда)
-- Карта мира: суша окрашена по генетическому расстоянию от выбранной группы или своего образца до 987 популяций базы, 12 областей от всего мира до Кавказа
+- Карта мира: суша окрашена по генетическому расстоянию от выбранной группы или своего образца до 987 популяций базы, 12 областей от всего мира до Кавказа, свои пороги цвета («Красный до», «Синий от») и три проекции: Миллер, Меркатор, равнопромежуточная
 - Цвет по регионам, объединение групп в пулы, исключение выбросов, экспорт координат пулов и матрицы в CSV
 
 Всё считается в браузере. Ваши координаты никуда не отправляются и хранятся только в вашем браузере.
@@ -29,7 +29,7 @@ The interface is available in Russian and English, with a light and dark theme s
 - Distances across all 25 dimensions, nearest groups and samples
 - Maps: MDS, a radar with exact distances from the selected group, PCA, raw PC1/PC2 axes
 - Distance matrix, UPGMA tree, map distortion check (stress and a Shepard diagram)
-- World map: land coloured by the genetic distance from the selected group or your own sample to 987 base populations, 12 areas from the whole world down to the Caucasus
+- World map: land coloured by the genetic distance from the selected group or your own sample to 987 base populations, 12 areas from the whole world down to the Caucasus, your own colour thresholds (Red up to, Blue from) and three projections: Miller, Mercator, equirectangular
 - Colour by region, pooling and merging groups, outlier exclusion, export of pool coordinates and the matrix as CSV
 
 Everything runs in the browser. Your coordinates are never uploaded and stay in your browser only.
