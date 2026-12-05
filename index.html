@@ -420,6 +420,7 @@ details.members summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
     <div id="view-geo" hidden>
       <div class="toolbar">
         <label class="axis-pick"><span data-i18n="geoArea">Область</span><select id="geoRegion"></select></label>
+        <label class="axis-pick"><span data-i18n="geoEraLbl">Эпоха</span><select id="geoEra"></select></label>
         <label class="axis-pick"><span data-i18n="geoTargetLbl">Цель</span><select id="geoTargetSel" class="geo-target"></select></label>
         <div class="checks">
           <label data-i18n-title="geoPointsTitle" title="Места, откуда взяты популяции базы"><input type="checkbox" id="geoPoints"> <span data-i18n="geoPoints">Точки</span></label>
@@ -556,6 +557,13 @@ const I18N = {
     geoBlue: 'Синий от', geoBlueTitle: 'С этого расстояния и дальше всё синее',
     geoAutoTitle: 'Подобрать шкалу самому: красный — самая близкая популяция в области, синий — две трети популяций области и дальше',
     geoProjLbl: 'Проекция', geoProj_miller: 'Обычная (Миллер)', geoProj_merc: 'Меркатор', geoProj_equi: 'Широкая',
+    geoEraLbl: 'Эпоха', geoEra_modern: 'Современность', geoEra_med: 'Средневековье', geoEra_roman: 'Римское время',
+    geoEra_iron: 'Железный век', geoEra_bronze: 'Бронзовый век',
+    geoEraDates_med: '500–1500 гг.', geoEraDates_roman: '1–500 гг.', geoEraDates_iron: '1200 до н. э. – 1 г.', geoEraDates_bronze: '3300–1200 до н. э.',
+    geoOptAnc: (e) => `Древние: ${e}`, geoOptTarget: 'Цель',
+    geoAncLoading: 'Загружаю древние образцы…', geoAncErr: 'Древние образцы не загрузились',
+    geoStatsAnc: (n, lo, hi) => `${fmtInt(n)} ${P(n, ['древняя популяция', 'древние популяции', 'древних популяций'])} на карте · шкала ${lo}–${hi}`,
+    geoYear: (y) => y < 0 ? `≈ ${-y} г. до н. э.` : `≈ ${Math.max(1, y)} г. н. э.`,
     geoSmooth: 'Сглаживание', geoSmoothTitle: 'Радиус, на котором соседние популяции смешиваются в один цвет',
     geoKm: (n) => `${n} км`, geoPngTitle: 'Скачать карту картинкой', geoFit: 'Вся область',
     geoClosest: 'Ближе всего', geoFarthest: 'Дальше всего', geoCloser: 'ближе', geoFarther: 'дальше',
@@ -568,7 +576,7 @@ const I18N = {
     geoTipDist: (n) => `Расстояние до ${n}`, geoTipClick: 'Нажмите, чтобы сделать целью',
     geoTipHere: 'Здесь по сглаженной карте', geoTipNearest: (n, km) => `Ближайшая популяция — ${n}, ${km} км`,
     geoOptGroups: 'Ваши группы', geoOptBase: 'Популяции базы', geoAria: 'Карта мира: генетическое расстояние от цели',
-    geoNote: 'Цвет суши — генетическое расстояние от цели до популяций базы. Каждая точка берёт среднее ближайших популяций с весом по километрам, радиус задаёт «Сглаживание». Где популяций нет на сотни километров, цвет бледнее. Диаспоры (евреи, цыгане, африканеры и другие) и выбросы не участвуют. Места популяций указаны по происхождению народа и приблизительны. Колесо мыши — масштаб, перетаскивание — сдвиг, клик по точке — новая цель.',
+    geoNote: 'Цвет суши — генетическое расстояние от цели до популяций базы. Каждая точка берёт среднее ближайших популяций с весом по километрам, радиус задаёт «Сглаживание». Где популяций нет на сотни километров, цвет бледнее. Диаспоры (евреи, цыгане, африканеры и другие) и выбросы не участвуют. Места популяций указаны по происхождению народа и приблизительны. В древних эпохах на карте образцы из захоронений по базе AADR: точка стоит в среднем месте раскопок, эпоха выбрана по средней дате образцов. Колесо мыши — масштаб, перетаскивание — сдвиг, клик по точке — новая цель.',
     geoR_world: 'Весь мир', geoR_weur: 'Западная Евразия', geoR_europe: 'Европа', geoR_mena: 'Ближний Восток и Северная Африка',
     geoR_cau: 'Кавказ', geoR_casia: 'Средняя Азия', geoR_sasia: 'Южная Азия', geoR_easia: 'Восточная Азия', geoR_sib: 'Сибирь',
     geoR_afr: 'Африка', geoR_amer: 'Америка', geoR_ocean: 'Юго-Восточная Азия и Океания',
@@ -688,6 +696,13 @@ const I18N = {
     geoBlue: 'Blue from', geoBlueTitle: 'From this distance on, everything is blue',
     geoAutoTitle: 'Pick the scale for me: red is the closest population in the area, blue covers two thirds of the area’s populations and beyond',
     geoProjLbl: 'Projection', geoProj_miller: 'Standard (Miller)', geoProj_merc: 'Mercator', geoProj_equi: 'Wide (equirectangular)',
+    geoEraLbl: 'Era', geoEra_modern: 'Present day', geoEra_med: 'Middle Ages', geoEra_roman: 'Roman period',
+    geoEra_iron: 'Iron Age', geoEra_bronze: 'Bronze Age',
+    geoEraDates_med: 'AD 500–1500', geoEraDates_roman: 'AD 1–500', geoEraDates_iron: '1200 BC – AD 1', geoEraDates_bronze: '3300–1200 BC',
+    geoOptAnc: (e) => `Ancient: ${e}`, geoOptTarget: 'Target',
+    geoAncLoading: 'Loading ancient samples…', geoAncErr: 'The ancient samples did not load',
+    geoStatsAnc: (n, lo, hi) => `${fmtInt(n)} ancient ${E(n, 'population', 'populations')} on the map · scale ${lo}–${hi}`,
+    geoYear: (y) => y < 0 ? `c. ${-y} BC` : `c. AD ${Math.max(1, y)}`,
     geoSmooth: 'Smoothing', geoSmoothTitle: 'Radius over which neighbouring populations blend into one colour',
     geoKm: (n) => `${n} km`, geoPngTitle: 'Download the map as an image', geoFit: 'Whole area',
     geoClosest: 'Closest', geoFarthest: 'Farthest', geoCloser: 'closer', geoFarther: 'farther',
@@ -700,7 +715,7 @@ const I18N = {
     geoTipDist: (n) => `Distance to ${n}`, geoTipClick: 'Click to make it the target',
     geoTipHere: 'Here on the smoothed map', geoTipNearest: (n, km) => `Nearest population: ${n}, ${km} km`,
     geoOptGroups: 'Your groups', geoOptBase: 'Base populations', geoAria: 'World map: genetic distance from the target',
-    geoNote: 'Land colour is the genetic distance from the target to the base populations. Every point averages the nearest populations weighted by kilometres; Smoothing sets the radius. Where there are no populations for hundreds of kilometres, the colour is paler. Diasporas (Jewish, Roma, Afrikaner and others) and outliers are left out. Population locations follow each people’s origin and are approximate. Scroll to zoom, drag to pan, click a point to make it the target.',
+    geoNote: 'Land colour is the genetic distance from the target to the base populations. Every point averages the nearest populations weighted by kilometres; Smoothing sets the radius. Where there are no populations for hundreds of kilometres, the colour is paler. Diasporas (Jewish, Roma, Afrikaner and others) and outliers are left out. Population locations follow each people’s origin and are approximate. In the ancient eras the map shows burial samples from the AADR database: each point sits at the average dig site, and the era follows the average date of its samples. Scroll to zoom, drag to pan, click a point to make it the target.',
     geoR_world: 'World', geoR_weur: 'Western Eurasia', geoR_europe: 'Europe', geoR_mena: 'Middle East & North Africa',
     geoR_cau: 'Caucasus', geoR_casia: 'Central Asia', geoR_sasia: 'South Asia', geoR_easia: 'East Asia', geoR_sib: 'Siberia',
     geoR_afr: 'Africa', geoR_amer: 'Americas', geoR_ocean: 'Southeast Asia & Oceania',
@@ -916,7 +931,7 @@ const S = {
   show: {samples: false, labels: true, links: true, hulls: false}, ver: 4, regionColors: true, theme: null, lang: null,
   selected: null, nearMode: 'groups', tab: 'map',
   base: {mode: 'ind', pops: []}, baseRegion: '', bannerOff: false, radarScale: 'sqrt',
-  geo: {region: 'weur', target: '', sigma: 150, auto: true, lo: 0, hi: 0.2, points: true, labels: true, borders: true, proj: 'miller'}
+  geo: {region: 'weur', target: '', sigma: 150, auto: true, lo: 0, hi: 0.2, points: true, labels: true, borders: true, proj: 'miller', era: 'modern'}
 };
 const GEO_DEFAULTS = Object.assign({}, S.geo);
 let builtText = '', own = [], ownDims = 0, baseNote = '';
@@ -1970,6 +1985,33 @@ const GEOLIB = {status: 'idle', promise: null, land: null, borders: null, error:
 const geoCanvas = $('geo'), geoWrap = $('geoWrap');
 let gctx = geoCanvas.getContext('2d'), geoW = 0, geoH = 0;
 let geoView = null;              // {region, W, H, s, tx, ty} — масштаб и сдвиг проекции
+// древние популяции: data/g25_ancient.txt (имя, эпоха, широта, долгота, дата BP, образцов, страна, PC1–PC25)
+const GEO_ERAS = ['modern', 'med', 'roman', 'iron', 'bronze'];
+const ANC = {status: 'idle', promise: null, list: [], byName: new Map(), error: ''};
+function loadAncient(){
+  if (ANC.promise) return ANC.promise;
+  ANC.status = 'loading';
+  ANC.promise = (async () => {
+    const emb = document.getElementById('g25-ancient');
+    let txt;
+    if (emb && emb.textContent.length > 1000) txt = emb.textContent;
+    else {
+      const r = await fetch('data/g25_ancient.txt');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      txt = await r.text();
+    }
+    const lines = txt.split('\n');
+    for (let i = 1; i < lines.length; i++){
+      const f = lines[i].trim().split(',');
+      if (f.length < 32) continue;
+      const a = {name: f[0], era: f[1], lat: +f[2], lon: +f[3], bp: +f[4], n: +f[5], country: f[6], v: Float64Array.from(f.slice(7, 32), Number)};
+      ANC.list.push(a); ANC.byName.set(a.name, a);
+    }
+    ANC.status = 'ready';
+  })().catch((e) => { ANC.status = 'error'; ANC.error = (e && e.message) || String(e); });
+  return ANC.promise;
+}
+const geoEraName = (e) => t('geoEra_' + e);
 let geoPts = null;               // популяции базы с координатами
 let geoD = null, geoDKey = '';   // расстояния от цели до каждой из geoPts
 let geoHeat = null;              // растр сглаженных значений
@@ -2010,13 +2052,21 @@ function loadGeoLib(){
 }
 
 function geoPoints(){
-  if (geoPts || BASE.status !== 'ready') return geoPts;
+  const era = S.geo.era;
+  if (geoPts && geoPts.era === era) return geoPts;
   const pts = [];
-  for (const name of Object.keys(GEO)){
-    const p = BASE.byName.get(name); if (!p) continue;
-    const [lat, lon] = GEO[name], la = lat * Math.PI / 180, lo = lon * Math.PI / 180;
-    pts.push({name, lat, lon, x: Math.cos(la) * Math.cos(lo), y: Math.cos(la) * Math.sin(lo), z: Math.sin(la), v: baseAvg(p).v, n: p.samples.length, region: p.region});
+  const add = (q) => { const la = q.lat * Math.PI / 180, lo = q.lon * Math.PI / 180; q.x = Math.cos(la) * Math.cos(lo); q.y = Math.cos(la) * Math.sin(lo); q.z = Math.sin(la); pts.push(q); };
+  if (era === 'modern'){
+    if (BASE.status !== 'ready') return null;
+    for (const name of Object.keys(GEO)){
+      const p = BASE.byName.get(name); if (!p) continue;
+      add({name, lat: GEO[name][0], lon: GEO[name][1], v: baseAvg(p).v, n: p.samples.length, region: p.region});
+    }
+  } else {
+    if (ANC.status !== 'ready') return null;
+    for (const a of ANC.list) if (a.era === era) add({name: a.name, lat: a.lat, lon: a.lon, v: a.v, n: a.n, anc: a});
   }
+  pts.era = era;
   pts.px = Float64Array.from(pts, q => q.x); pts.py = Float64Array.from(pts, q => q.y); pts.pz = Float64Array.from(pts, q => q.z);
   // поправка на густоту: популяции в радиусе 200 км делят один вес, чтобы плотная кучка (например, пять критских)
   // не перекрашивала соседние пустые земли
@@ -2040,7 +2090,14 @@ function geoPick(name){
   const g = groupByName.get(name);
   if (g && g.n && g.c.length === 25) return {name: g.name, v: g.c, group: true};
   const p = BASE.status === 'ready' && BASE.byName.get(name);
-  return p ? {name: p.name, v: baseAvg(p).v, group: false} : null;
+  if (p) return {name: p.name, v: baseAvg(p).v, group: false};
+  const a = ANC.byName.get(name);
+  return a ? {name: a.name, v: a.v, group: false, anc: true} : null;
+}
+function geoLoc(name){
+  if (GEO[name]) return GEO[name];
+  const a = ANC.byName.get(name);
+  return a ? [a.lat, a.lon] : null;
 }
 function geoTarget(){
   const t0 = geoPick(S.geo.target) || geoPick(S.selected);
@@ -2052,7 +2109,7 @@ function geoTarget(){
 function geoDistances(tg){
   const pts = geoPoints();
   let sum = 0; for (let k = 0; k < tg.v.length; k++) sum += tg.v[k] * (k + 1);
-  const key = tg.name + '|' + sum.toFixed(9) + '|' + pts.length;
+  const key = tg.name + '|' + sum.toFixed(9) + '|' + pts.era + '|' + pts.length;
   if (geoD && geoDKey === key) return geoD;
   geoD = Float64Array.from(pts, q => dist(tg.v, q.v)); geoDKey = key; geoHeat = null;
   return geoD;
@@ -2184,6 +2241,7 @@ function paintGeoNow(){
     const gp = window.d3.geoPath(proj);
     geoPaths = {key: vk, land: new Path2D(gp(GEOLIB.land)), borders: new Path2D(gp(GEOLIB.borders)), sphere: new Path2D(gp({type: 'Sphere'}))};
   }
+  if (S.geo.target && ANC.status === 'idle' && BASE.status === 'ready' && !geoPick(S.geo.target)) loadAncient().then(() => drawGeo());
   const tg = BASE.status === 'ready' ? geoTarget() : null;
   ctx.clearRect(0, 0, geoW, geoH);
   ctx.fillStyle = T.surface; ctx.fillRect(0, 0, geoW, geoH);
@@ -2196,6 +2254,12 @@ function paintGeoNow(){
     else if (own.length && ownDims !== 25) geoMessage(t('geoNoTarget'), t('geoNotG25'));
     else geoMessage(t('geoNoTarget'), t('geoNoTargetText'));
     geoInfo(null); geoSnapshot();
+    return;
+  }
+  if (S.geo.era !== 'modern' && ANC.status !== 'ready'){
+    geoStrokes(ctx); geoInfo(null); geoSnapshot();
+    if (ANC.status === 'error') geoMessage(t('geoAncErr'), ANC.error);
+    else { geoMessage(t('geoAncLoading'), ''); loadAncient().then(() => drawGeo()); }
     return;
   }
   geoMessage('');
@@ -2232,7 +2296,7 @@ function paintGeoNow(){
     ctx.globalAlpha = 1;
   }
   // цель
-  const tl = GEO[tg.name];
+  const tl = geoLoc(tg.name);
   if (tl){
     const p = proj([tl[1], tl[0]]);
     if (p){
@@ -2290,11 +2354,15 @@ function geoPreview(){
   ctx.clearRect(0, 0, geoW, geoH); ctx.fillStyle = T.surface; ctx.fillRect(0, 0, geoW, geoH);
   ctx.drawImage(geoFrame, 0, 0, geoFrame.width, geoFrame.height, ox, oy, geoW * f, geoH * f);
 }
+function geoTitleText(name){
+  const r = geoRegionName(S.geo.region);
+  return (name ? name + ' — ' : '') + r + (S.geo.era === 'modern' ? '' : ' · ' + geoEraName(S.geo.era));
+}
 function geoInfo(st){
   const ex = BASE.status === 'ready' ? geoExcluded() : {dia: 0, out: 0};
   $('geoRamp').style.background = `linear-gradient(90deg, ${GEO_RAMP.join(', ')})`;
   if (!st){
-    $('geoTitle').textContent = geoRegionName(S.geo.region);
+    $('geoTitle').textContent = geoTitleText('');
     $('geoStats').textContent = ''; $('geoClosest').innerHTML = '—'; $('geoFarthest').innerHTML = '—'; $('geoRange').textContent = '';
     return;
   }
@@ -2306,26 +2374,32 @@ function geoInfo(st){
     if (q.name !== tg.name && (ci < 0 || d[i] < d[ci])) ci = i;
     if (fi < 0 || d[i] > d[fi]) fi = i;
   });
-  $('geoTitle').textContent = `${tg.name} — ${geoRegionName(S.geo.region)}`;
-  $('geoStats').textContent = t('geoStats', cnt, ex.dia, ex.out, fmt(lo, 3), fmt(hi, 3));
+  $('geoTitle').textContent = geoTitleText(tg.name);
+  $('geoStats').textContent = S.geo.era === 'modern' ? t('geoStats', cnt, ex.dia, ex.out, fmt(lo, 3), fmt(hi, 3)) : t('geoStatsAnc', cnt, fmt(lo, 3), fmt(hi, 3));
   const item = (i) => i < 0 ? '—' : `${esc(geoPts[i].name)}<span class="d">${fmt(d[i])}</span>`;
   $('geoClosest').innerHTML = item(ci); $('geoFarthest').innerHTML = item(fi);
   $('geoRange').textContent = `${fmt(lo, 3)} – ${fmt(hi, 3)}`;
   if (S.geo.auto){ $('geoLo').value = lo.toFixed(3); $('geoHi').value = hi.toFixed(3); }
 }
 function renderGeoControls(){
-  const sig = [LANG, BASE.status, groupsAll.map(g => g.name).join('\u0001')].join('|');
+  const sig = [LANG, BASE.status, ANC.status, S.geo.era, S.geo.target, groupsAll.map(g => g.name).join('\u0001')].join('|');
   if (sig !== geoCtlSig){
     geoCtlSig = sig;
     $('geoRegion').innerHTML = Object.keys(GEO_REGIONS).map(r => `<option value="${r}">${esc(geoRegionName(r))}</option>`).join('');
     $('geoProjSel').innerHTML = Object.keys(GEO_PROJ).map(k => `<option value="${k}">${esc(t('geoProj_' + k))}</option>`).join('');
+    $('geoEra').innerHTML = GEO_ERAS.map(e => `<option value="${e}">${esc(geoEraName(e) + (e === 'modern' ? '' : ' · ' + t('geoEraDates_' + e)))}</option>`).join('');
     const mine = groupsAll.filter(g => g.n > 0).map(g => g.name);
     const baseNames = BASE.status === 'ready' ? BASE.pops.map(p => p.name).filter(nm => !groupByName.has(nm)) : [];
     $('geoTargetSel').innerHTML =
       (mine.length ? `<optgroup label="${esc(t('geoOptGroups'))}">${mine.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '') +
-      (baseNames.length ? `<optgroup label="${esc(t('geoOptBase'))}">${baseNames.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '');
+      (baseNames.length ? `<optgroup label="${esc(t('geoOptBase'))}">${baseNames.map(nm => `<option>${esc(nm)}</option>`).join('')}</optgroup>` : '') +
+      (S.geo.era !== 'modern' && ANC.status === 'ready' ? `<optgroup label="${esc(t('geoOptAnc', geoEraName(S.geo.era)))}">${ANC.list.filter(a => a.era === S.geo.era).map(a => `<option>${esc(a.name)}</option>`).join('')}</optgroup>` : '');
+    // древняя цель из другой эпохи тоже должна остаться в списке
+    const tn = S.geo.target;
+    if (tn && ANC.byName.has(tn) && ![...$('geoTargetSel').options].some(o => o.value === tn))
+      $('geoTargetSel').insertAdjacentHTML('afterbegin', `<optgroup label="${esc(t('geoOptTarget'))}"><option>${esc(tn)}</option></optgroup>`);
   }
-  $('geoRegion').value = S.geo.region; $('geoProjSel').value = S.geo.proj;
+  $('geoRegion').value = S.geo.region; $('geoProjSel').value = S.geo.proj; $('geoEra').value = S.geo.era;
   const tg = BASE.status === 'ready' ? geoTarget() : null;
   if (tg) $('geoTargetSel').value = tg.name;
   $('geoPoints').checked = !!S.geo.points; $('geoLabels').checked = !!S.geo.labels; $('geoBorders').checked = !!S.geo.borders;
@@ -2359,7 +2433,8 @@ function geoTipAt(x, y){
   if (i !== geoHover){ geoHover = i; if (geoFrame) { geoPreview(); if (i >= 0){ gctx.beginPath(); gctx.arc(geoXY[2 * i], geoXY[2 * i + 1], 6, 0, Math.PI * 2); gctx.strokeStyle = T.ink; gctx.lineWidth = 1.5; gctx.stroke(); } } }
   if (i >= 0){
     const q = geoPts[i];
-    showTip(tip, geoWrap, x, y, `<b>${esc(q.name)}</b><br>${esc(t('geoTipDist', tg.name))}: <span class="mono">${fmt(d[i])}</span><br>${esc(regionName(q.region))} · ${esc(t('nSamples', q.n))}` +
+    const where = q.anc ? `${q.anc.country} · ${t('geoYear', Math.round((1950 - q.anc.bp) / 10) * 10)}` : regionName(q.region);
+    showTip(tip, geoWrap, x, y, `<b>${esc(q.name)}</b><br>${esc(t('geoTipDist', tg.name))}: <span class="mono">${fmt(d[i])}</span><br>${esc(where)} · ${esc(t('nSamples', q.n))}` +
       (q.name !== tg.name ? `<br><span class="muted-inv">${esc(t('geoTipClick'))}</span>` : ''));
     geoCanvas.style.cursor = 'pointer';
     return;
@@ -2446,6 +2521,7 @@ const geoScaleInput = () => {
   drawGeo(); save();
 };
 $('geoProjSel').onchange = () => { S.geo.proj = $('geoProjSel').value; geoView = null; drawGeo(); save(); };
+$('geoEra').onchange = () => { S.geo.era = $('geoEra').value; geoHover = -1; $('geoTip').hidden = true; drawGeo(); save(); };
 $('geoLo').oninput = geoScaleInput; $('geoHi').oninput = geoScaleInput;
 $('geoSigma').oninput = () => { S.geo.sigma = +$('geoSigma').value; $('geoSigmaVal').textContent = t('geoKm', S.geo.sigma); drawGeo(); };
 $('geoSigma').onchange = () => save();
@@ -2460,7 +2536,7 @@ $('geoPng').onclick = () => {
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   const y0 = geoH + 10;
   c.fillStyle = T.ink; c.textBaseline = 'top'; c.font = '500 14px "IBM Plex Sans",system-ui,sans-serif';
-  c.fillText(`${tg.name} — ${geoRegionName(S.geo.region)}`, 16, y0);
+  c.fillText(geoTitleText(tg.name), 16, y0);
   const gx = 16, gy = y0 + 26, gwid = 220, grad = c.createLinearGradient(gx, 0, gx + gwid, 0);
   GEO_RAMP.forEach((h, i) => grad.addColorStop(i / (GEO_RAMP.length - 1), h));
   c.fillStyle = grad; c.fillRect(gx, gy, gwid, 8);
@@ -2469,7 +2545,7 @@ $('geoPng').onclick = () => {
   cv.toBlob((b) => {
     if (!b) return;
     const a = document.createElement('a'); a.href = URL.createObjectURL(b);
-    a.download = `g25-${tg.name.replace(/[^\w.-]+/g, '_')}-${S.geo.region}.png`;
+    a.download = `g25-${tg.name.replace(/[^\w.-]+/g, '_')}-${S.geo.region}${S.geo.era === 'modern' ? '' : '-' + S.geo.era}.png`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }, 'image/png');
@@ -2801,6 +2877,7 @@ if (saved){
   S.geo = Object.assign({}, GEO_DEFAULTS, saved.geo || {});
   if (!GEO_REGIONS[S.geo.region]) S.geo.region = GEO_DEFAULTS.region;
   if (!GEO_PROJ[S.geo.proj]) S.geo.proj = GEO_DEFAULTS.proj;
+  if (!GEO_ERAS.includes(S.geo.era)) S.geo.era = GEO_DEFAULTS.era;
   if (!(saved.ver >= 2)) S.show.samples = false; // точки образцов теперь скрыты по умолчанию
   if (!(saved.ver >= 3)) S.regionColors = true;  // цвет по регионам теперь включён по умолчанию
   if (!(saved.ver >= 4) && S.geo.sigma === 300) S.geo.sigma = GEO_DEFAULTS.sigma; // старое сглаживание по умолчанию размывало карту
